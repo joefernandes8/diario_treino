@@ -112,6 +112,21 @@ nav.bar button[aria-current="true"]{color:var(--ink);border-top-color:var(--acce
 .thumb .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:99px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
 #zoom{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px}
 #zoom img{max-width:100%;max-height:100%;border-radius:8px}
+.field label select{flex:none;width:100%}
+.sub{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.mbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);margin-bottom:6px}
+.mbar span{display:block;height:100%}
+.cp{background:var(--accent)}.cc{background:var(--ok)}.cf{background:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:8px}
+.mrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:baseline;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.tbl{width:100%;min-width:520px;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:6px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.ml{margin:8px 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.seg.two{grid-template-columns:1fr 1fr}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
 .vlink{color:var(--accent);text-decoration:none;display:inline-block}
 .field label{display:flex;flex-direction:column;gap:4px;flex:1 1 100px}
 .field label input{flex:none;width:100%}
@@ -155,7 +170,7 @@ svg.chart text.end{fill:var(--ink);font-weight:600;font-size:11px}
 var LS='diario-treino-v1';
 var GROUPS=['Peito','Costas','Ombros','Pernas','Bíceps','Tríceps','Core','Cardio','Outro'];
 var SEED=[['Supino reto com barra','Peito'],['Supino inclinado com halteres','Peito'],['Agachamento','Pernas'],['Prensa de pernas','Pernas'],['Levantamento terra romeno','Pernas'],['Hip thrust','Pernas'],['Levantamento terra','Costas'],['Remada com barra','Costas'],['Puxada ao peito','Costas'],['Elevações','Costas'],['Press militar','Ombros'],['Elevações laterais','Ombros'],['Rosca direta','Bíceps'],['Extensão de tríceps na polia','Tríceps'],['Prancha','Core']];
-var TABS=[['treino','Treino'],['fichas','Fichas'],['hist','Histórico'],['ex','Exercícios'],['prog','Progresso'],['check','Check-in']];
+var TABS=[['treino','Treino'],['fichas','Planos'],['hist','Histórico'],['ex','Exercícios'],['prog','Progresso'],['check','Check-in'],['dieta','Dieta']];
 
 function fresh(){
   return {v:1,exercises:SEED.map(function(s,i){return {id:'e'+(i+1),name:s[0],group:s[1]}}),workouts:[],templates:[],checkins:[],active:null};
@@ -173,7 +188,7 @@ var assetsApi={
     return idbOp('readwrite',function(st){return st.delete(id)}).then(function(){if(photoURL[id]){URL.revokeObjectURL(photoURL[id]);delete photoURL[id]}});
   }
 };
-var ui={info:null,ci:null,busy:0,vedit:null,draft:null,open:null,confirm:null,msg:null,pex:null,metric:'kg'};
+var ui={dp:0,pl:null,info:null,ci:null,busy:0,vedit:null,draft:null,open:null,confirm:null,msg:null,pex:null,metric:'kg'};
 var ref=null,saveT=null,status='local';
 
 function $(s){return document.querySelector(s)}
@@ -282,9 +297,11 @@ function vTreino(){
     }
     h+='<button class="btn primary big" data-act="start">Iniciar treino vazio</button>';
     if(state.templates.length){
-      h+='<h3 class="grp">As minhas fichas</h3><div class="list">'+state.templates.map(function(t){
-        return '<div class="li"><span>'+esc(t.name)+'<br><span class="small muted">'+t.items.length+' exercícios</span></span><button class="btn primary sm" data-act="start-t" data-id="'+esc(t.id)+'">Iniciar</button></div>';
-      }).join('')+'</div>';
+      grouped().forEach(function(g){
+        h+='<h3 class="grp">'+esc(g.p)+'</h3><div class="list">'+g.l.map(function(t){
+          return '<div class="li"><span>'+esc(t.name)+'<br><span class="small muted">'+t.items.length+' exercícios</span></span><button class="btn primary sm" data-act="start-t" data-id="'+esc(t.id)+'">Iniciar</button></div>';
+        }).join('')+'</div>';
+      });
     }
     if(ws.length){
       var l=ws[0];
@@ -327,6 +344,7 @@ function vFichas(){
   var d=ui.draft;
   if(d){
     h+='<div class="card"><input class="title-in" data-in="tname" placeholder="Nome da ficha (ex.: Treino A · Peito)" value="'+esc(d.name)+'" aria-label="Nome da ficha">'
+      +'<label class="small muted" style="display:flex;flex-direction:column;gap:4px;margin-top:10px">Plano<input list="planlist" data-in="tplan" value="'+esc(d.plan||'')+'" placeholder="ex.: Upper / Lower" style="height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px"></label><datalist id="planlist">'+PLAN_ORDER.map(function(p){return '<option value="'+esc(p)+'">'}).join('')+'</datalist>'
       +'<label class="small muted" style="display:flex;flex-direction:column;gap:4px;margin-top:10px">Notas da ficha (opcional)<textarea data-in="tnote" rows="3" placeholder="Descansos, ritmo, objetivo da sessão.">'+esc(d.note||'')+'</textarea></label></div>';
     d.items.forEach(function(it,i){
       h+='<section class="card"><div class="ex-head"><h3>'+esc(it.name)+'</h3><button class="btn ghost sm" data-act="t-rm" data-i="'+i+'">Remover</button></div>'
@@ -343,14 +361,15 @@ function vFichas(){
   }
   h+='<button class="btn primary big" data-act="tnew">Nova ficha</button>';
   if(!state.templates.length)return h+'<div class="empty">Cria fichas como «Treino A» ou «Pernas» com exercícios, séries e reps alvo. Depois inicias o treino com um toque, já com as cargas da última vez.</div>';
-  h+=state.templates.map(function(t){
-    return '<section class="card"><h3>'+esc(t.name)+'</h3><p class="prev" style="margin:4px 0 10px">'
-      +t.items.map(function(it){return isCardio(it.ex)?esc(it.name)+' '+esc(it.reps)+' min':esc(it.name)+' '+esc(it.sets)+'×'+esc(it.reps)}).join(' · ')+'</p>'
-      +(t.note?'<p class="small muted" style="margin:0 0 10px;white-space:pre-wrap">'+esc(t.note)+'</p>':'')
-      +'<div class="set-tools"><button class="btn primary sm" data-act="start-t" data-id="'+esc(t.id)+'">Iniciar treino</button>'
-      +'<button class="btn sm" data-act="tedit" data-id="'+esc(t.id)+'">Editar</button>'
-      +'<button class="btn danger sm" data-act="tdel" data-id="'+esc(t.id)+'">'+(ui.confirm==='t'+t.id?'Confirmar':'Apagar')+'</button></div></section>';
-  }).join('');
+  grouped().forEach(function(g){
+    var info=PLAN_INFO[g.p],open=ui.pl===g.p;
+    h+='<section class="card"><button class="li btnlike" style="border:0;padding:0;background:none" data-act="plan-open" data-p="'+esc(g.p)+'" aria-expanded="'+open+'"><div><h3>'+esc(g.p)+'</h3><div class="small muted">'+g.l.length+' treinos'+(info?' · '+esc(info.d):'')+'</div></div><span class="muted">'+(open?'▲':'▼')+'</span></button>';
+    if(open){
+      if(info)h+='<p class="small" style="margin:10px 0 0">Semana sugerida: '+esc(info.w)+'</p>';
+      h+='<div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">'+g.l.map(tCard).join('')+'</div>';
+    }
+    h+='</section>';
+  });
   return h;
 }
 function todayStr(){var d=new Date();function p(n){return n<10?'0'+n:''+n}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
@@ -535,10 +554,160 @@ function vProg(){
   return h;
 }
 
-var VIEWS={check:vCheck,fichas:vFichas,treino:vTreino,hist:vHist,ex:vEx,prog:vProg};
+/* ---------- planos ---------- */
+var PLAN_ORDER=['Upper / Lower','Push / Pull / Legs','Full body','Cardio'];
+var PLAN_INFO={
+ 'Upper / Lower':{d:'4 dias por semana, cada músculo 2 vezes. É a que melhor combina com corrida e BTT.',w:'Seg Upper A · Ter Lower A · Qui Upper B · Sex Lower B'},
+ 'Push / Pull / Legs':{d:'6 dias por semana (A e B), ou 5 dias em PPLPP. Mais volume e pouco espaço para cardio.',w:'Push A · Pull A · Legs A · Push B · Pull B · Legs B'},
+ 'Full body':{d:'3 dias por semana em dias alternados. Boa opção para semanas apertadas.',w:'Seg A · Qua B · Sex C'},
+ 'Cardio':{d:'Corrida e BTT, uma sessão de cada por semana.',w:'Quarta corrida · Sábado BTT (sugestão)'}
+};
+function grouped(){
+  var order=PLAN_ORDER.slice(),map={};
+  state.templates.forEach(function(t){var p=t.plan||'Outros';if(!map[p])map[p]=[];map[p].push(t);if(order.indexOf(p)<0)order.push(p)});
+  order=order.filter(function(p){return p!=='Outros'}).concat(order.indexOf('Outros')>-1?['Outros']:[]);
+  return order.filter(function(p){return map[p]}).map(function(p){return {p:p,l:map[p]}});
+}
+function tCard(t){
+  return '<div class="sub"><h3>'+esc(t.name)+'</h3><p class="prev" style="margin:4px 0 10px">'
+    +t.items.map(function(it){return isCardio(it.ex)?esc(it.name)+' '+esc(it.reps)+' min':esc(it.name)+' '+esc(it.sets)+'×'+esc(it.reps)}).join(' · ')+'</p>'
+    +(t.note?'<p class="small muted" style="margin:0 0 10px;white-space:pre-wrap">'+esc(t.note)+'</p>':'')
+    +'<div class="set-tools" style="margin:0"><button class="btn primary sm" data-act="start-t" data-id="'+esc(t.id)+'">Iniciar treino</button>'
+    +'<button class="btn sm" data-act="tedit" data-id="'+esc(t.id)+'">Editar</button>'
+    +'<button class="btn danger sm" data-act="tdel" data-id="'+esc(t.id)+'">'+(ui.confirm==='t'+t.id?'Confirmar':'Apagar')+'</button></div></div>';
+}
+
+/* ---------- dieta ---------- */
+var FOODS={"aveia":{"l":"Aveia em flocos","e":[375,13,60,7],"u":"g"},"paoint":{"l":"Pão integral","e":[245,9,43,3],"u":"g","c":[30,"fatia de pão integral","fatias de pão integral"]},"ovo":{"l":"Ovos","e":[143,12.6,0.7,9.5],"u":"g","c":[55,"ovo","ovos"]},"clara":{"l":"Claras","e":[52,11,0.7,0.2],"u":"g"},"skyr":{"l":"Skyr natural","e":[62,11,4,0.2],"u":"g"},"qfresco":{"l":"Queijo fresco magro","e":[55,10,3,0.5],"u":"g"},"leite":{"l":"Leite magro","e":[35,3.4,5,0.1],"u":"ml"},"banana":{"l":"Banana","e":[90,1.1,21,0.3],"u":"g","c":[110,"banana","bananas"]},"maca":{"l":"Maçã","e":[52,0.3,14,0.2],"u":"g","c":[150,"maçã","maçãs"]},"laranja":{"l":"Laranja","e":[47,0.9,12,0.1],"u":"g","c":[150,"laranja","laranjas"]},"kiwi":{"l":"Kiwi","e":[61,1.1,14,0.5],"u":"g","c":[75,"kiwi","kiwis"]},"vermelhos":{"l":"Frutos vermelhos","e":[50,0.8,10,0.3],"u":"g"},"amendoas":{"l":"Amêndoas","e":[580,21,9,50],"u":"g"},"nozes":{"l":"Nozes","e":[650,15,4,65],"u":"g"},"mamendoim":{"l":"Manteiga de amendoim","e":[600,25,10,50],"u":"g"},"azeite":{"l":"Azeite","e":[900,0,0,100],"u":"g"},"abacate":{"l":"Abacate","e":[160,2,2,15],"u":"g"},"frango":{"l":"Peito de frango (cru)","e":[110,23,0,1.6],"u":"g"},"peru":{"l":"Peito de peru (fiambre)","e":[100,19,1.5,1.8],"u":"g"},"atum":{"l":"Atum ao natural (escorrido)","e":[115,26,0,1],"u":"g"},"bacalhau":{"l":"Bacalhau demolhado (cru)","e":[85,19,0,0.8],"u":"g"},"salmao":{"l":"Salmão (cru)","e":[205,20,0,13.5],"u":"g"},"pescada":{"l":"Pescada (crua)","e":[80,17,0,1],"u":"g"},"carapau":{"l":"Carapau (cru)","e":[125,19,0,5],"u":"g"},"vaca":{"l":"Bife de vaca magro (cru)","e":[135,21,0,5],"u":"g"},"arroz":{"l":"Arroz (cru)","e":[360,7,79,0.6],"u":"g"},"massa":{"l":"Massa (crua)","e":[360,12,72,1.5],"u":"g"},"batata":{"l":"Batata (crua)","e":[77,2,17,0.1],"u":"g"},"batatadoce":{"l":"Batata-doce (crua)","e":[86,1.6,20,0.1],"u":"g"},"feijao":{"l":"Feijão (cozido)","e":[90,6,13,0.5],"u":"g"},"grao":{"l":"Grão-de-bico (cozido)","e":[140,8,19,2.5],"u":"g"},"lentilhas":{"l":"Lentilhas (cozidas)","e":[105,8,14,0.4],"u":"g"},"brocolos":{"l":"Brócolos","e":[35,3,4,0.4],"u":"g"},"legumes":{"l":"Legumes variados","e":[40,2,6,0.5],"u":"g"},"salada":{"l":"Salada mista","e":[15,1,2,0.2],"u":"g"},"espinafres":{"l":"Espinafres","e":[25,3,1,0.4],"u":"g"},"cenoura":{"l":"Cenoura","e":[41,0.9,8,0.2],"u":"g"},"whey":{"l":"Whey (proteína em pó)","e":[380,80,6,5],"u":"g","c":[30,"dose de whey","doses de whey"]},"mel":{"l":"Mel","e":[300,0.3,80,0],"u":"g"}};
+var DPLANS=[{"n":"Clássico · 3 refeições","d":"Pequeno-almoço, almoço e jantar. Refeições grandes, simples de preparar e de levar em marmita.","meals":[{"n":"Pequeno-almoço","t":"08:00","items":[["aveia",70],["leite",250],["whey",30],["banana",110],["ovo",110]]},{"n":"Almoço","t":"13:00","items":[["frango",220],["arroz",95],["legumes",200],["azeite",10]]},{"n":"Jantar","t":"20:00","items":[["salmao",170],["batata",260],["brocolos",150],["azeite",5],["qfresco",100]]}]},{"n":"Fracionado · 5 refeições","d":"Pequeno-almoço, lanche da manhã, almoço, lanche da tarde e jantar. Mantém a fome sob controlo e reparte a proteína ao longo do dia.","meals":[{"n":"Pequeno-almoço","t":"07:30","items":[["aveia",50],["skyr",200],["vermelhos",100],["nozes",20]]},{"n":"Lanche da manhã","t":"10:30","items":[["paoint",60],["peru",60],["qfresco",60],["kiwi",75]]},{"n":"Almoço","t":"13:30","items":[["vaca",160],["arroz",70],["salada",150],["azeite",10]]},{"n":"Lanche da tarde","t":"17:00","items":[["whey",30],["leite",250],["banana",110]]},{"n":"Jantar","t":"20:30","items":[["pescada",200],["batatadoce",200],["espinafres",150],["azeite",10],["ovo",55]]}]},{"n":"Treino ao fim do dia · 4 refeições","d":"Para quem treina ao final da tarde: pré-treino leve com hidratos e jantar pós-treino mais forte.","meals":[{"n":"Pequeno-almoço","t":"08:00","items":[["ovo",165],["paoint",90],["abacate",50],["laranja",150]]},{"n":"Almoço","t":"13:00","items":[["frango",200],["massa",75],["legumes",200],["azeite",10]]},{"n":"Pré-treino","t":"17:30","items":[["banana",110],["skyr",250],["mel",10]]},{"n":"Jantar (pós-treino)","t":"21:00","items":[["atum",160],["arroz",70],["salada",150],["azeite",10],["feijao",100]]}]},{"n":"Janela 12h às 20h · 3 refeições","d":"Jejum intermitente 16:8: sem pequeno-almoço, tudo concentrado entre as 12h e as 20h. Só se te der jeito, porque o resultado é igual ao dos outros planos.","meals":[{"n":"Almoço","t":"12:00","items":[["bacalhau",220],["batata",320],["brocolos",200],["azeite",15],["ovo",55]]},{"n":"Lanche","t":"16:30","items":[["skyr",250],["aveia",60],["maca",150],["amendoas",20]]},{"n":"Jantar","t":"20:00","items":[["vaca",170],["arroz",100],["legumes",200],["azeite",10],["whey",30]]}]}];
+var ACTS=[['1.375','Leve (1 a 3 treinos por semana)'],['1.55','Moderada (3 a 5 treinos por semana)'],['1.65','Alta (5 a 6 treinos por semana)'],['1.725','Muito alta (treino diário ou 2 por dia)']];
+var GOALS=[['0','Manter o peso'],['-10','Definição suave (−10%)'],['-15','Definição (−15%)'],['-20','Definição forte (−20%)']];
+var MICROS=[
+ ['Vitamina A','750 µg RE','Cenoura, batata-doce, espinafres, ovos'],
+ ['Vitamina C','110 mg','Kiwi, laranja, brócolos, pimento'],
+ ['Vitamina D','15 µg','Peixe gordo (salmão, sardinha, carapau), ovos. No inverno é difícil só pela comida: fala com o médico antes de suplementar.'],
+ ['Vitamina E','13 mg','Azeite, amêndoas, nozes'],
+ ['Vitamina K','70 µg','Espinafres, brócolos, couves'],
+ ['Vitamina B1 (tiamina)','cerca de 1 mg (0,1 mg por MJ)','Aveia, leguminosas, pão integral'],
+ ['Vitamina B2','1,6 mg','Leite, iogurte, ovos'],
+ ['Vitamina B3 (niacina)','cerca de 14 mg (1,6 mg NE por MJ)','Frango, atum, carne de vaca'],
+ ['Vitamina B6','1,7 mg','Frango, salmão, banana, batata'],
+ ['Folato (B9)','330 µg','Espinafres, leguminosas, brócolos'],
+ ['Vitamina B12','4 µg','Carne, peixe, ovos, laticínios'],
+ ['Cálcio','950 mg','Skyr, queijo fresco, leite, brócolos'],
+ ['Ferro','11 mg','Carne de vaca, feijão, lentilhas, espinafres (com fruta rica em vitamina C)'],
+ ['Magnésio','350 mg','Aveia, frutos secos, leguminosas, pão integral'],
+ ['Zinco','9,4 a 16,3 mg, consoante os fitatos da dieta (cerca de 12 mg)','Carne, ovos, queijo, frutos secos'],
+ ['Potássio','3500 mg','Batata, banana, feijão, espinafres'],
+ ['Selénio','70 µg','Peixe, atum, ovos'],
+ ['Iodo','150 µg','Peixe, laticínios, ovos'],
+ ['Fósforo','550 mg','Carne, peixe, laticínios, aveia'],
+ ['Cobre','1,6 mg','Frutos secos, leguminosas, aveia'],
+ ['Ómega-3 (EPA + DHA)','pelo menos 250 mg','Peixe gordo 2 vezes por semana'],
+ ['Sódio','sem valor da EFSA; a OMS aconselha menos de 2 g por dia (cerca de 5 g de sal)','Cuidado com pão, enchidos, conservas e molhos']
+];
+function latestKg(){
+  var l=state.checkins.filter(function(c){return num(c.kg)>0}).sort(function(a,b){return a.date<b.date?1:-1})[0];
+  return l?num(l.kg):0;
+}
+function dget(){
+  var b={sex:'m',age:'37',h:'180',kg:'',act:'1.55',goal:'-20'},o=state.diet||{},k;
+  for(k in o)b[k]=o[k];
+  if(!b.kg)b.kg=String(latestKg()||79).replace('.',',');
+  return b;
+}
+function dcalc(){
+  var d=dget(),kg=num(d.kg)||79,h=num(d.h)||180,age=num(d.age)||37,act=parseFloat(d.act)||1.55,goal=parseFloat(d.goal)||0;
+  var bmr=10*kg+6.25*h-5*age+(d.sex==='f'?-161:5);
+  var get=bmr*act,target=get*(1+goal/100),floored=false;
+  if(target<bmr){target=bmr;floored=true}
+  var pro=(goal<0?2.2:1.8)*kg,fat=Math.max(0.8*kg,0.25*target/9);
+  var carb=Math.max(100,(target-pro*4-fat*9)/4);
+  return {kg:kg,bmr:bmr,get:get,target:target,floored:floored,pro:pro,fat:fat,carb:carb,fib:14*target/1000,water:0.035*kg,week:(get-target)*7/7700};
+}
+function dresHTML(){
+  var c=dcalc();
+  function pct(k){return Math.round(k/c.target*100)}
+  var kp=c.pro*4,kc=c.carb*4,kf=c.fat*9,tot=kp+kc+kf;
+  var h='<div class="stats"><div class="stat"><b>'+fmt(c.bmr,0)+'</b><span>kcal em repouso (TMB)</span></div>'
+    +'<div class="stat"><b>'+fmt(c.get,0)+'</b><span>kcal gastas por dia</span></div>'
+    +'<div class="stat"><b>'+fmt(c.target,0)+'</b><span>kcal alvo por dia</span></div></div>';
+  h+='<div class="card"><h3 style="margin-bottom:10px">Macros diários</h3>'
+    +'<div class="mbar" aria-hidden="true"><span class="cp" style="width:'+(kp/tot*100)+'%"></span><span class="cc" style="width:'+(kc/tot*100)+'%"></span><span class="cf" style="width:'+(kf/tot*100)+'%"></span></div>'
+    +'<div class="mrow"><span><i class="dot cp"></i>Proteína</span><b>'+fmt(c.pro,0)+' g</b><span class="muted small">'+fmt(c.pro/c.kg,1)+' g/kg · '+pct(kp)+'%</span></div>'
+    +'<div class="mrow"><span><i class="dot cc"></i>Hidratos</span><b>'+fmt(c.carb,0)+' g</b><span class="muted small">'+fmt(c.carb/c.kg,1)+' g/kg · '+pct(kc)+'%</span></div>'
+    +'<div class="mrow"><span><i class="dot cf"></i>Gordura</span><b>'+fmt(c.fat,0)+' g</b><span class="muted small">'+fmt(c.fat/c.kg,1)+' g/kg · '+pct(kf)+'%</span></div>'
+    +'<div class="mrow"><span>Fibra</span><b>'+fmt(c.fib,0)+' g</b><span class="muted small">mínimo EFSA: 25 g</span></div>'
+    +'<div class="mrow"><span>Água</span><b>'+fmt(c.water,1)+' L</b><span class="muted small">mais 0,5 L por treino</span></div></div>';
+  var note='';
+  if(c.floored)note='O alvo foi subido até ao gasto em repouso. Comer abaixo disso não é aconselhável sem acompanhamento.';
+  else if(c.week>0.01)note='Ritmo estimado: cerca de '+fmt(c.week,2)+' kg por semana ('+fmt(c.week/c.kg*100,1)+'% do peso). O intervalo habitual é 0,5 a 1% por semana. É uma estimativa: ajusta pelo peso médio das últimas 2 a 3 semanas.';
+  else note='Calorias de manutenção: o peso deve ficar estável.';
+  h+='<p class="small muted" style="margin:0">'+esc(note)+' Fórmula de Mifflin-St Jeor. Proteína a '+(parseFloat(dget().goal)<0?'2,2':'1,8')+' g/kg, gordura a pelo menos 0,8 g/kg e o resto em hidratos.</p>';
+  return h;
+}
+function foodAmt(it,f){
+  var d=FOODS[it[0]],g=it[1]*f,c=d.c,a,gr;
+  if(c){var n=Math.max(1,Math.round(g/c[0]));gr=n*c[0];a={q:String(n),name:n===1?c[1]:c[2]}}
+  else{gr=g<30?Math.round(g):Math.round(g/5)*5;a={q:gr+' '+d.u,name:d.l}}
+  var m=gr/100;
+  a.k=d.e[0]*m;a.p=d.e[1]*m;a.c=d.e[2]*m;a.f=d.e[3]*m;
+  return a;
+}
+function planCalc(pl,f){
+  var T={k:0,p:0,c:0,f:0};
+  var meals=pl.meals.map(function(m){
+    var M={n:m.n,t:m.t,k:0,p:0,c:0,f:0,items:[]};
+    m.items.forEach(function(it){var a=foodAmt(it,f);M.items.push(a);M.k+=a.k;M.p+=a.p;M.c+=a.c;M.f+=a.f});
+    T.k+=M.k;T.p+=M.p;T.c+=M.c;T.f+=M.f;
+    return M;
+  });
+  return {meals:meals,T:T};
+}
+function dplanHTML(){
+  var c=dcalc(),pl=DPLANS[ui.dp]||DPLANS[0];
+  var base=planCalc(pl,1).T.k,f=Math.max(0.6,Math.min(1.6,c.target/base));
+  var r=planCalc(pl,f);
+  var h='<p class="small muted" style="margin:0 0 10px">'+esc(pl.d)+'</p>';
+  if(Math.abs(f-1)>0.02)h+='<p class="small" style="margin:0 0 10px">Quantidades ajustadas ×'+fmt(f,2)+' ao teu alvo de '+fmt(c.target,0)+' kcal.</p>';
+  r.meals.forEach(function(m){
+    h+='<div class="sub" style="margin-bottom:10px"><div class="row"><h3>'+esc(m.n)+'</h3><span class="muted small">'+esc(m.t)+'</span></div><ul class="ml">'
+      +m.items.map(function(a){return '<li><b>'+esc(a.q)+'</b> '+esc(a.name)+'</li>'}).join('')+'</ul>'
+      +'<div class="small muted">'+fmt(m.k,0)+' kcal · P '+fmt(m.p,0)+' g · H '+fmt(m.c,0)+' g · G '+fmt(m.f,0)+' g</div></div>';
+  });
+  h+='<div class="stats"><div class="stat"><b>'+fmt(r.T.k,0)+'</b><span>kcal no dia</span></div><div class="stat"><b>'+fmt(r.T.p,0)+'</b><span>g de proteína</span></div><div class="stat"><b>'+fmt(r.T.c,0)+' / '+fmt(r.T.f,0)+'</b><span>g de hidratos / gordura</span></div></div>';
+  return h;
+}
+function vDieta(){
+  var d=dget(),lk=latestKg();
+  function opts(list,cur){return list.map(function(o){return '<option value="'+o[0]+'"'+(String(cur)===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
+  var h='<div class="card"><h3>O teu cálculo</h3><div class="field" style="margin-top:10px">'
+    +'<label class="small muted">Sexo<select data-in="d-sex"><option value="m"'+(d.sex==='m'?' selected':'')+'>Homem</option><option value="f"'+(d.sex==='f'?' selected':'')+'>Mulher</option></select></label>'
+    +'<label class="small muted">Idade<input inputmode="numeric" data-in="d-age" value="'+esc(d.age)+'"></label>'
+    +'<label class="small muted">Altura (cm)<input inputmode="numeric" data-in="d-h" value="'+esc(d.h)+'"></label>'
+    +'<label class="small muted">Peso (kg)<input inputmode="decimal" data-in="d-kg" value="'+esc(d.kg)+'"></label></div>'
+    +'<div class="field" style="margin-top:10px"><label class="small muted" style="flex:1 1 200px">Atividade<select data-in="d-act">'+opts(ACTS,d.act)+'</select></label>'
+    +'<label class="small muted" style="flex:1 1 200px">Objetivo<select data-in="d-goal">'+opts(GOALS,d.goal)+'</select></label></div>'
+    +(lk&&num(d.kg)!==lk?'<div style="margin-top:10px"><button class="btn sm" data-act="d-lastkg">Usar o peso do último check-in ('+fmt(lk)+' kg)</button></div>':'')
+    +'</div><div id="dres" style="display:flex;flex-direction:column;gap:12px">'+dresHTML()+'</div>';
+  h+='<details class="card"><summary><h3 style="display:inline">Micronutrientes</h3></summary><p class="small muted" style="margin:10px 0">Valores de referência da EFSA para homens adultos. Com a alimentação dos planos abaixo, a maioria fica coberta.</p><div class="scroll"><table class="tbl"><thead><tr><th>Nutriente</th><th>Por dia</th><th>Boas fontes</th></tr></thead><tbody>'
+    +MICROS.map(function(m){return '<tr><td>'+esc(m[0])+'</td><td>'+esc(m[1])+'</td><td>'+esc(m[2])+'</td></tr>'}).join('')+'</tbody></table></div></details>';
+  h+='<div class="card"><h3>Opções de alimentação</h3><div class="seg two" style="margin:10px 0">'
+    +DPLANS.map(function(p,i){return '<button data-act="dplan" data-i="'+i+'" aria-pressed="'+(ui.dp===i)+'">'+esc(p.n)+'</button>'}).join('')
+    +'</div><div id="dplan">'+dplanHTML()+'</div></div>';
+  h+='<div class="card"><h3>Ajustes úteis</h3><ul class="ml"><li><b>Dias de descanso:</b> tira cerca de 20% dos hidratos (arroz, massa, batata, pão, aveia) e mantém a proteína.</li>'
+    +'<li><b>Trocas de proteína:</b> frango, peru, atum e pescada trocam-se pela mesma quantidade em cru.</li>'
+    +'<li><b>Trocas de hidratos:</b> 90 g de arroz cru equivalem a cerca de 90 g de massa crua ou 400 g de batata crua.</li>'
+    +'<li><b>Pesos em cru:</b> as quantidades de carne, peixe, arroz, massa e batata são antes de cozinhar.</li></ul>'
+    +'<p class="small muted" style="margin:10px 0 0">Valores nutricionais aproximados. Isto é uma estimativa para um adulto saudável e não substitui um nutricionista ou médico. Se tiveres alergias, intolerâncias ou problemas de saúde, adapta os planos com um profissional.</p></div>';
+  return h;
+}
+
+var VIEWS={dieta:vDieta,check:vCheck,fichas:vFichas,treino:vTreino,hist:vHist,ex:vEx,prog:vProg};
 function render(){
   $('#view').innerHTML=VIEWS[tab]();
   $('#nav').innerHTML=TABS.map(function(t){return '<button data-tab="'+t[0]+'" aria-current="'+(tab===t[0])+'">'+t[1]+'</button>'}).join('');
+  var cur=$('#nav [aria-current="true"]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({inline:'center',block:'nearest'});
   setStatus(status);
 }
 
@@ -622,6 +791,15 @@ function ensureSeed(){
       })});
     });
   }
+  if(!state.mig3){
+    state.mig3=true;changed=true;
+    var MAP={'upper a':'Upper / Lower','lower a':'Upper / Lower','upper b':'Upper / Lower','lower b':'Upper / Lower','push a':'Push / Pull / Legs','pull a':'Push / Pull / Legs','legs a':'Push / Pull / Legs','push b':'Push / Pull / Legs','pull b':'Push / Pull / Legs','legs b':'Push / Pull / Legs','full body a':'Full body','full body b':'Full body','full body c':'Full body','corrida · intervalos':'Cardio','btt · zona 2':'Cardio'};
+    state.templates.forEach(function(t){
+      var n=norm(t.name);
+      if(n==='push'||n==='pull'||n==='legs'){t.name=t.name.trim()+' A';n=norm(t.name)}
+      if(!t.plan&&MAP[n])t.plan=MAP[n];
+    });
+  }
   if(changed)save();
 }
 function blobToData(b){return new Promise(function(res){var f=new FileReader();f.onload=function(){res(f.result)};f.readAsDataURL(b)})}
@@ -700,6 +878,9 @@ document.addEventListener('click',function(ev){
     closeSheet();render();return;
   }
   if(a==='export'){ui.info=null;exportData();return}
+  if(a==='plan-open'){ui.pl=ui.pl===t.dataset.p?null:t.dataset.p;render();return}
+  if(a==='dplan'){ui.dp=i;render();return}
+  if(a==='d-lastkg'){if(!state.diet)state.diet={};state.diet.kg=String(latestKg()).replace('.',',');save();render();return}
   if(a==='zoom'){
     var z=document.createElement('div');z.id='zoom';z.setAttribute('data-act','unzoom');
     z.innerHTML='<img src="'+esc(photoSrc(id))+'" alt="Foto ampliada">';document.body.appendChild(z);return;
@@ -738,13 +919,13 @@ document.addEventListener('click',function(ev){
     }else ui.confirm='c'+id;
     render();return;
   }
-  if(a==='tnew'){ui.draft={id:null,name:'',items:[]};ui.msg=null;render();return}
+  if(a==='tnew'){ui.draft={id:null,name:'',plan:'',items:[]};ui.msg=null;render();return}
   if(a==='tedit'){var tt=state.templates.find(function(x){return x.id===id});if(tt){ui.draft=JSON.parse(JSON.stringify(tt));ui.msg=null;render();window.scrollTo(0,0)}return}
   if(a==='tcancel'){ui.draft=null;ui.msg=null;render();return}
   if(a==='tsave'){
     var d=ui.draft;
     if(!d.name.trim()||!d.items.length){ui.msg='Dá um nome à ficha e adiciona pelo menos um exercício.';render();window.scrollTo(0,0);return}
-    d.name=d.name.trim();
+    d.name=d.name.trim();d.plan=(d.plan||'').trim();
     d.items.forEach(function(it){var cd=isCardio(it.ex);it.sets=cd?'1':String(Math.max(1,Math.min(10,parseInt(it.sets,10)||3)));it.reps=String(it.reps||(cd?'40':'10')).trim()||(cd?'40':'10')});
     if(d.id){var ix=state.templates.findIndex(function(x){return x.id===d.id});if(ix>-1)state.templates[ix]=d;else state.templates.push(d)}
     else{d.id=uid();state.templates.push(d)}
@@ -831,12 +1012,21 @@ document.addEventListener('input',function(ev){
   var t=ev.target.closest('[data-in]');
   if(!t)return;
   var k=t.dataset.in;
+  if(k.indexOf('d-')===0){
+    if(!state.diet)state.diet={};
+    state.diet[k.slice(2)]=t.value;save();
+    var r1=$('#dres'),r2=$('#dplan');
+    if(r1)r1.innerHTML=dresHTML();
+    if(r2)r2.innerHTML=dplanHTML();
+    return;
+  }
   if(k==='cdate'||k==='ckg'||k==='cnote'){
     if(ui.ci)ui.ci[k==='cdate'?'date':k==='ckg'?'kg':'note']=t.value;
     return;
   }
   if(ui.draft){
     if(k==='tname')ui.draft.name=t.value;
+    else if(k==='tplan')ui.draft.plan=t.value;
     else if(k==='tnote')ui.draft.note=t.value;
     else if(k==='tsets')ui.draft.items[+t.dataset.i].sets=t.value;
     else if(k==='treps')ui.draft.items[+t.dataset.i].reps=t.value;
