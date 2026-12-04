@@ -579,7 +579,8 @@ function tCard(t){
 
 /* ---------- dieta ---------- */
 var FOODS={"aveia":{"l":"Aveia em flocos","e":[375,13,60,7],"u":"g"},"paoint":{"l":"Pão integral","e":[245,9,43,3],"u":"g","c":[30,"fatia de pão integral","fatias de pão integral"]},"ovo":{"l":"Ovos","e":[143,12.6,0.7,9.5],"u":"g","c":[55,"ovo","ovos"]},"clara":{"l":"Claras","e":[52,11,0.7,0.2],"u":"g"},"skyr":{"l":"Skyr natural","e":[62,11,4,0.2],"u":"g"},"qfresco":{"l":"Queijo fresco magro","e":[55,10,3,0.5],"u":"g"},"leite":{"l":"Leite magro","e":[35,3.4,5,0.1],"u":"ml"},"banana":{"l":"Banana","e":[90,1.1,21,0.3],"u":"g","c":[110,"banana","bananas"]},"maca":{"l":"Maçã","e":[52,0.3,14,0.2],"u":"g","c":[150,"maçã","maçãs"]},"laranja":{"l":"Laranja","e":[47,0.9,12,0.1],"u":"g","c":[150,"laranja","laranjas"]},"kiwi":{"l":"Kiwi","e":[61,1.1,14,0.5],"u":"g","c":[75,"kiwi","kiwis"]},"vermelhos":{"l":"Frutos vermelhos","e":[50,0.8,10,0.3],"u":"g"},"amendoas":{"l":"Amêndoas","e":[580,21,9,50],"u":"g"},"nozes":{"l":"Nozes","e":[650,15,4,65],"u":"g"},"mamendoim":{"l":"Manteiga de amendoim","e":[600,25,10,50],"u":"g"},"azeite":{"l":"Azeite","e":[900,0,0,100],"u":"g"},"abacate":{"l":"Abacate","e":[160,2,2,15],"u":"g"},"frango":{"l":"Peito de frango (cru)","e":[110,23,0,1.6],"u":"g"},"peru":{"l":"Peito de peru (fiambre)","e":[100,19,1.5,1.8],"u":"g"},"atum":{"l":"Atum ao natural (escorrido)","e":[115,26,0,1],"u":"g"},"bacalhau":{"l":"Bacalhau demolhado (cru)","e":[85,19,0,0.8],"u":"g"},"salmao":{"l":"Salmão (cru)","e":[205,20,0,13.5],"u":"g"},"pescada":{"l":"Pescada (crua)","e":[80,17,0,1],"u":"g"},"carapau":{"l":"Carapau (cru)","e":[125,19,0,5],"u":"g"},"vaca":{"l":"Bife de vaca magro (cru)","e":[135,21,0,5],"u":"g"},"arroz":{"l":"Arroz (cru)","e":[360,7,79,0.6],"u":"g"},"massa":{"l":"Massa (crua)","e":[360,12,72,1.5],"u":"g"},"batata":{"l":"Batata (crua)","e":[77,2,17,0.1],"u":"g"},"batatadoce":{"l":"Batata-doce (crua)","e":[86,1.6,20,0.1],"u":"g"},"feijao":{"l":"Feijão (cozido)","e":[90,6,13,0.5],"u":"g"},"grao":{"l":"Grão-de-bico (cozido)","e":[140,8,19,2.5],"u":"g"},"lentilhas":{"l":"Lentilhas (cozidas)","e":[105,8,14,0.4],"u":"g"},"brocolos":{"l":"Brócolos","e":[35,3,4,0.4],"u":"g"},"legumes":{"l":"Legumes variados","e":[40,2,6,0.5],"u":"g"},"salada":{"l":"Salada mista","e":[15,1,2,0.2],"u":"g"},"espinafres":{"l":"Espinafres","e":[25,3,1,0.4],"u":"g"},"cenoura":{"l":"Cenoura","e":[41,0.9,8,0.2],"u":"g"},"whey":{"l":"Whey (proteína em pó)","e":[380,80,6,5],"u":"g","c":[30,"dose de whey","doses de whey"]},"mel":{"l":"Mel","e":[300,0.3,80,0],"u":"g"}};
-var DPLANS=[{"n":"Clássico · 3 refeições","d":"Pequeno-almoço, almoço e jantar. Refeições grandes, simples de preparar e de levar em marmita.","meals":[{"n":"Pequeno-almoço","t":"08:00","items":[["aveia",70],["leite",250],["whey",30],["banana",110],["ovo",110]]},{"n":"Almoço","t":"13:00","items":[["frango",220],["arroz",95],["legumes",200],["azeite",10]]},{"n":"Jantar","t":"20:00","items":[["salmao",170],["batata",260],["brocolos",150],["azeite",5],["qfresco",100]]}]},{"n":"Fracionado · 5 refeições","d":"Pequeno-almoço, lanche da manhã, almoço, lanche da tarde e jantar. Mantém a fome sob controlo e reparte a proteína ao longo do dia.","meals":[{"n":"Pequeno-almoço","t":"07:30","items":[["aveia",50],["skyr",200],["vermelhos",100],["nozes",20]]},{"n":"Lanche da manhã","t":"10:30","items":[["paoint",60],["peru",60],["qfresco",60],["kiwi",75]]},{"n":"Almoço","t":"13:30","items":[["vaca",160],["arroz",70],["salada",150],["azeite",10]]},{"n":"Lanche da tarde","t":"17:00","items":[["whey",30],["leite",250],["banana",110]]},{"n":"Jantar","t":"20:30","items":[["pescada",200],["batatadoce",200],["espinafres",150],["azeite",10],["ovo",55]]}]},{"n":"Treino ao fim do dia · 4 refeições","d":"Para quem treina ao final da tarde: pré-treino leve com hidratos e jantar pós-treino mais forte.","meals":[{"n":"Pequeno-almoço","t":"08:00","items":[["ovo",165],["paoint",90],["abacate",50],["laranja",150]]},{"n":"Almoço","t":"13:00","items":[["frango",200],["massa",75],["legumes",200],["azeite",10]]},{"n":"Pré-treino","t":"17:30","items":[["banana",110],["skyr",250],["mel",10]]},{"n":"Jantar (pós-treino)","t":"21:00","items":[["atum",160],["arroz",70],["salada",150],["azeite",10],["feijao",100]]}]},{"n":"Janela 12h às 20h · 3 refeições","d":"Jejum intermitente 16:8: sem pequeno-almoço, tudo concentrado entre as 12h e as 20h. Só se te der jeito, porque o resultado é igual ao dos outros planos.","meals":[{"n":"Almoço","t":"12:00","items":[["bacalhau",220],["batata",320],["brocolos",200],["azeite",15],["ovo",55]]},{"n":"Lanche","t":"16:30","items":[["skyr",250],["aveia",60],["maca",150],["amendoas",20]]},{"n":"Jantar","t":"20:00","items":[["vaca",170],["arroz",100],["legumes",200],["azeite",10],["whey",30]]}]}];
+var MENUS={"pa":[{"n":"Aveia proteica","items":[["aveia",60],["leite",250],["whey",30],["banana",110],["nozes",20]]},{"n":"Skyr com fruta e frutos secos","items":[["skyr",300],["aveia",50],["vermelhos",100],["amendoas",20],["mel",10]]},{"n":"Tostas de peru e queijo fresco","items":[["paoint",90],["peru",90],["qfresco",150],["abacate",50],["kiwi",75],["whey",30]]}],"lm":[{"n":"Sandes de peru","items":[["paoint",60],["peru",60],["qfresco",60],["kiwi",75],["amendoas",10]]},{"n":"Skyr com maçã","items":[["skyr",200],["maca",150],["amendoas",15]]},{"n":"Batido de whey","items":[["whey",30],["leite",250],["banana",110],["nozes",10]]}],"alm":[{"n":"Frango com arroz","items":[["frango",200],["arroz",90],["legumes",200],["azeite",15]]},{"n":"Bife com batata","items":[["vaca",170],["batata",300],["salada",150],["azeite",10]]},{"n":"Bacalhau com grão","items":[["bacalhau",200],["grao",150],["batata",150],["espinafres",150],["azeite",15]]}],"lt":[{"n":"Batido de whey","items":[["whey",30],["leite",250],["banana",110],["nozes",10]]},{"n":"Skyr com aveia","items":[["skyr",250],["aveia",40],["vermelhos",80],["amendoas",15]]},{"n":"Sandes de atum","items":[["paoint",60],["atum",90],["qfresco",60],["maca",150],["abacate",50]]}],"jan":[{"n":"Salmão com batata-doce","items":[["salmao",160],["batatadoce",250],["brocolos",150],["azeite",5],["qfresco",100]]},{"n":"Pescada com arroz e feijão","items":[["pescada",220],["arroz",80],["legumes",200],["azeite",15],["feijao",100]]},{"n":"Omelete de atum","items":[["ovo",165],["atum",100],["batata",250],["espinafres",100],["azeite",8]]}],"pre":[{"n":"Banana com skyr","items":[["banana",110],["skyr",250],["mel",10],["amendoas",10]]},{"n":"Pão com manteiga de amendoim","items":[["paoint",60],["mamendoim",15],["maca",150],["skyr",150]]},{"n":"Aveia com fruta","items":[["aveia",50],["leite",250],["vermelhos",100],["whey",20],["nozes",10]]}]};
+var DPLANS=[{"n":"Clássico · 3 refeições","d":"Pequeno-almoço, almoço e jantar. Refeições grandes, simples de preparar e de levar em marmita. Escolhe um dos 3 menus de cada refeição.","slots":[{"n":"Pequeno-almoço","t":"08:00","type":"pa","share":0.33},{"n":"Almoço","t":"13:00","type":"alm","share":0.34},{"n":"Jantar","t":"20:00","type":"jan","share":0.33}]},{"n":"Fracionado · 5 refeições","d":"Pequeno-almoço, lanche da manhã, almoço, lanche da tarde e jantar. Mantém a fome sob controlo e reparte a proteína ao longo do dia. Escolhe um dos 3 menus de cada refeição.","slots":[{"n":"Pequeno-almoço","t":"07:30","type":"pa","share":0.22},{"n":"Lanche da manhã","t":"10:30","type":"lm","share":0.13},{"n":"Almoço","t":"13:30","type":"alm","share":0.28},{"n":"Lanche da tarde","t":"17:00","type":"lt","share":0.13},{"n":"Jantar","t":"20:30","type":"jan","share":0.24}]},{"n":"Treino ao fim do dia · 4 refeições","d":"Para quem treina ao final da tarde: pré-treino leve com hidratos e jantar pós-treino mais forte. Escolhe um dos 3 menus de cada refeição.","slots":[{"n":"Pequeno-almoço","t":"08:00","type":"pa","share":0.27},{"n":"Almoço","t":"13:00","type":"alm","share":0.3},{"n":"Pré-treino","t":"17:30","type":"pre","share":0.13},{"n":"Jantar (pós-treino)","t":"21:00","type":"jan","share":0.3}]},{"n":"Janela 12h às 20h · 3 refeições","d":"Jejum intermitente 16:8: sem pequeno-almoço, tudo entre as 12h e as 20h. Só vale a pena se te der jeito, porque o resultado é igual ao dos outros planos. Escolhe um dos 3 menus de cada refeição.","slots":[{"n":"Almoço","t":"12:00","type":"alm","share":0.33},{"n":"Lanche","t":"16:30","type":"lt","share":0.26},{"n":"Jantar","t":"20:00","type":"jan","share":0.41}]}];
 var ACTS=[['1.375','Leve (1 a 3 treinos por semana)'],['1.55','Moderada (3 a 5 treinos por semana)'],['1.65','Alta (5 a 6 treinos por semana)'],['1.725','Muito alta (treino diário ou 2 por dia)']];
 var GOALS=[['0','Manter o peso'],['-10','Definição suave (−10%)'],['-15','Definição (−15%)'],['-20','Definição forte (−20%)']];
 var MICROS=[
@@ -654,28 +655,43 @@ function foodAmt(it,f){
   a.k=d.e[0]*m;a.p=d.e[1]*m;a.c=d.e[2]*m;a.f=d.e[3]*m;
   return a;
 }
-function planCalc(pl,f){
-  var T={k:0,p:0,c:0,f:0};
-  var meals=pl.meals.map(function(m){
-    var M={n:m.n,t:m.t,k:0,p:0,c:0,f:0,items:[]};
-    m.items.forEach(function(it){var a=foodAmt(it,f);M.items.push(a);M.k+=a.k;M.p+=a.p;M.c+=a.c;M.f+=a.f});
-    T.k+=M.k;T.p+=M.p;T.c+=M.c;T.f+=M.f;
-    return M;
-  });
-  return {meals:meals,T:T};
+function selOf(pi,si){var s=(state.diet&&state.diet.sel)||{},v=s[pi+'-'+si];return v>=0&&v<3?v:0}
+function planCalc(pi,target){
+  var pl=DPLANS[pi];
+  function run(scale){
+    var T={k:0,p:0,c:0,f:0};
+    var meals=pl.slots.map(function(sl,si){
+      var mi=selOf(pi,si),menu=MENUS[sl.type][mi],base=0;
+      menu.items.forEach(function(it){base+=FOODS[it[0]].e[0]*it[1]/100});
+      var fct=Math.max(0.5,Math.min(1.8,target*sl.share/base*scale));
+      var M={n:sl.n,t:sl.t,si:si,mi:mi,menu:menu,k:0,p:0,c:0,f:0,items:[]};
+      menu.items.forEach(function(it){var a=foodAmt(it,fct);M.items.push(a);M.k+=a.k;M.p+=a.p;M.c+=a.c;M.f+=a.f});
+      T.k+=M.k;T.p+=M.p;T.c+=M.c;T.f+=M.f;
+      return M;
+    });
+    return {meals:meals,T:T};
+  }
+  var scale=1,r=run(scale),best=r,i;
+  for(i=0;i<4&&Math.abs(r.T.k-target)/target>0.02;i++){
+    scale*=target/r.T.k;r=run(scale);
+    if(Math.abs(r.T.k-target)<Math.abs(best.T.k-target))best=r;
+  }
+  return best;
 }
 function dplanHTML(){
-  var c=dcalc(),pl=DPLANS[ui.dp]||DPLANS[0];
-  var base=planCalc(pl,1).T.k,f=Math.max(0.6,Math.min(1.6,c.target/base));
-  var r=planCalc(pl,f);
-  var h='<p class="small muted" style="margin:0 0 10px">'+esc(pl.d)+'</p>';
-  if(Math.abs(f-1)>0.02)h+='<p class="small" style="margin:0 0 10px">Quantidades ajustadas ×'+fmt(f,2)+' ao teu alvo de '+fmt(c.target,0)+' kcal.</p>';
+  var c=dcalc(),pi=DPLANS[ui.dp]?ui.dp:0,pl=DPLANS[pi];
+  var r=planCalc(pi,c.target);
+  var h='<p class="small muted" style="margin:0 0 6px">'+esc(pl.d)+'</p>'
+    +'<p class="small" style="margin:0 0 10px">As quantidades de cada refeição ajustam-se ao teu alvo de '+fmt(c.target,0)+' kcal. Podes alternar menus ao longo da semana.</p>';
   r.meals.forEach(function(m){
-    h+='<div class="sub" style="margin-bottom:10px"><div class="row"><h3>'+esc(m.n)+'</h3><span class="muted small">'+esc(m.t)+'</span></div><ul class="ml">'
+    h+='<div class="sub" style="margin-bottom:10px"><div class="row"><h3>'+esc(m.n)+'</h3><span class="muted small">'+esc(m.t)+'</span></div>'
+      +'<div class="seg" style="margin:8px 0">'+[0,1,2].map(function(i){return '<button data-act="dmenu" data-k="'+pi+'-'+m.si+'" data-i="'+i+'" aria-pressed="'+(m.mi===i)+'">Menu '+(i+1)+'</button>'}).join('')+'</div>'
+      +'<div style="font-weight:600">'+esc(m.menu.n)+'</div><ul class="ml">'
       +m.items.map(function(a){return '<li><b>'+esc(a.q)+'</b> '+esc(a.name)+'</li>'}).join('')+'</ul>'
       +'<div class="small muted">'+fmt(m.k,0)+' kcal · P '+fmt(m.p,0)+' g · H '+fmt(m.c,0)+' g · G '+fmt(m.f,0)+' g</div></div>';
   });
-  h+='<div class="stats"><div class="stat"><b>'+fmt(r.T.k,0)+'</b><span>kcal no dia</span></div><div class="stat"><b>'+fmt(r.T.p,0)+'</b><span>g de proteína</span></div><div class="stat"><b>'+fmt(r.T.c,0)+' / '+fmt(r.T.f,0)+'</b><span>g de hidratos / gordura</span></div></div>';
+  h+='<div class="stats"><div class="stat"><b>'+fmt(r.T.k,0)+'</b><span>kcal no dia</span></div><div class="stat"><b>'+fmt(r.T.p,0)+'</b><span>g de proteína</span></div><div class="stat"><b>'+fmt(r.T.c,0)+' / '+fmt(r.T.f,0)+'</b><span>g de hidratos / gordura</span></div></div>'
+    +'<p class="small muted" style="margin:10px 0 0">Alvo: '+fmt(c.pro,0)+' g de proteína, '+fmt(c.carb,0)+' g de hidratos e '+fmt(c.fat,0)+' g de gordura. Consoante os menus que combinares, os macros variam um pouco.</p>';
   return h;
 }
 function vDieta(){
@@ -879,6 +895,7 @@ document.addEventListener('click',function(ev){
   }
   if(a==='export'){ui.info=null;exportData();return}
   if(a==='plan-open'){ui.pl=ui.pl===t.dataset.p?null:t.dataset.p;render();return}
+  if(a==='dmenu'){if(!state.diet)state.diet={};if(!state.diet.sel)state.diet.sel={};state.diet.sel[t.dataset.k]=i;save();var rp=$('#dplan');if(rp)rp.innerHTML=dplanHTML();return}
   if(a==='dplan'){ui.dp=i;render();return}
   if(a==='d-lastkg'){if(!state.diet)state.diet={};state.diet.kg=String(latestKg()).replace('.',',');save();render();return}
   if(a==='zoom'){
