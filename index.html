@@ -153,7 +153,7 @@ svg.chart text.end{fill:var(--ink);font-weight:600;font-size:11px}
 (function(){
 'use strict';
 var LS='diario-treino-v1';
-var GROUPS=['Peito','Costas','Ombros','Pernas','Bíceps','Tríceps','Core','Outro'];
+var GROUPS=['Peito','Costas','Ombros','Pernas','Bíceps','Tríceps','Core','Cardio','Outro'];
 var SEED=[['Supino reto com barra','Peito'],['Supino inclinado com halteres','Peito'],['Agachamento','Pernas'],['Prensa de pernas','Pernas'],['Levantamento terra romeno','Pernas'],['Hip thrust','Pernas'],['Levantamento terra','Costas'],['Remada com barra','Costas'],['Puxada ao peito','Costas'],['Elevações','Costas'],['Press militar','Ombros'],['Elevações laterais','Ombros'],['Rosca direta','Bíceps'],['Extensão de tríceps na polia','Tríceps'],['Prancha','Core']];
 var TABS=[['treino','Treino'],['fichas','Fichas'],['hist','Histórico'],['ex','Exercícios'],['prog','Progresso'],['check','Check-in']];
 
@@ -223,9 +223,15 @@ function e1rm(kg,reps){return reps<=1?kg:kg*(1+reps/30)}
 function dayLabel(iso){return new Date(iso).toLocaleDateString('pt-PT',{weekday:'short',day:'numeric',month:'short'})}
 function shortDate(iso){return new Date(iso).toLocaleDateString('pt-PT',{day:'numeric',month:'short'})}
 function setTxt(s){return fmt(num(s.kg))+' × '+fmt(num(s.reps),0)}
+function isCardio(exId){var e=exById(exId);return !!e&&e.group==='Cardio'}
+function setTxtFor(exId,s){
+  if(isCardio(exId))return fmt(num(s.kg),0)+' min'+(num(s.reps)>0?' · '+fmt(num(s.reps))+' km':'');
+  return setTxt(s);
+}
+function tItem(ex){return ex.group==='Cardio'?{ex:ex.id,name:ex.name,sets:'1',reps:'40'}:{ex:ex.id,name:ex.name,sets:'3',reps:'10'}}
 function exById(id){return state.exercises.find(function(e){return e.id===id})}
 function sortedW(){return state.workouts.slice().sort(function(a,b){return a.date<b.date?1:-1})}
-function wVolume(w){var v=0;w.items.forEach(function(it){it.sets.forEach(function(s){if(s.done!==false)v+=num(s.kg)*num(s.reps)})});return v}
+function wVolume(w){var v=0;w.items.forEach(function(it){if(isCardio(it.ex))return;it.sets.forEach(function(s){if(s.done!==false)v+=num(s.kg)*num(s.reps)})});return v}
 function wSets(w){var n=0;w.items.forEach(function(it){n+=it.sets.length});return n}
 function lastSets(exId){
   var w=sortedW();
@@ -238,7 +244,7 @@ function lastSets(exId){
 }
 function activeStats(){
   var v=0,n=0;
-  state.active.items.forEach(function(it){it.sets.forEach(function(s){if(s.done){v+=num(s.kg)*num(s.reps);n++}})});
+  state.active.items.forEach(function(it){var cd=isCardio(it.ex);it.sets.forEach(function(s){if(s.done){if(!cd)v+=num(s.kg)*num(s.reps);n++}})});
   return {v:v,n:n};
 }
 
@@ -294,13 +300,13 @@ function vTreino(){
   }
   var a=state.active,st=activeStats();
   h+='<div class="card"><div class="row"><input class="title-in" id="wname" data-in="wname" placeholder="Nome do treino (ex.: Peito e tríceps)" value="'+esc(a.name)+'" aria-label="Nome do treino"><div class="clock" id="clock">'+clock()+'</div></div>'
-    +'<div class="small muted" style="margin-top:6px" id="live">'+st.n+' séries feitas · '+fmt(st.v,0)+' kg de volume</div></div>';
+    +'<div class="small muted" style="margin-top:6px" id="live">'+st.n+' séries feitas · '+fmt(st.v,0)+' kg de volume</div>'+(a.note?'<p class="small" style="margin:8px 0 0;white-space:pre-wrap">'+esc(a.note)+'</p>':'')+'</div>';
   a.items.forEach(function(it,i){
-    var ex=exById(it.ex),prev=lastSets(it.ex);
+    var ex=exById(it.ex),prev=lastSets(it.ex),cd=!!ex&&ex.group==='Cardio';
     h+='<section class="card"><div class="ex-head"><div><h3>'+esc(it.name)+'</h3>'+(ex?'<span class="tag">'+esc(ex.group)+'</span>':'')+(ex&&ex.video?' <a class="small vlink" href="'+esc(ex.video)+'" target="_blank" rel="noopener noreferrer">▶ Ver execução</a>':'')+'</div>'
       +'<button class="btn ghost sm" data-act="rm-item" data-i="'+i+'" aria-label="Remover '+esc(it.name)+'">Remover</button></div>';
-    if(prev.length)h+='<p class="prev">Última vez: '+prev.map(setTxt).join(' · ')+'</p>';
-    h+='<div class="sets"><div class="set hd"><span></span><span>Carga (kg)</span><span>Reps</span><span></span></div>';
+    if(prev.length)h+='<p class="prev">Última vez: '+prev.map(function(s){return setTxtFor(it.ex,s)}).join(' · ')+'</p>';
+    h+='<div class="sets"><div class="set hd"><span></span><span>'+(cd?'Minutos':'Carga (kg)')+'</span><span>'+(cd?'Km':'Reps')+'</span><span></span></div>';
     it.sets.forEach(function(s,j){
       h+='<div class="set'+(s.done?' done':'')+'"><span class="n">'+(j+1)+'</span>'
         +'<input inputmode="decimal" data-in="kg" data-i="'+i+'" data-j="'+j+'" value="'+esc(s.kg)+'" placeholder="0" aria-label="Carga série '+(j+1)+'">'
@@ -320,11 +326,14 @@ function vFichas(){
   if(ui.msg)h+='<div class="notice err" role="status">'+esc(ui.msg)+'</div>';
   var d=ui.draft;
   if(d){
-    h+='<div class="card"><input class="title-in" data-in="tname" placeholder="Nome da ficha (ex.: Treino A · Peito)" value="'+esc(d.name)+'" aria-label="Nome da ficha"></div>';
+    h+='<div class="card"><input class="title-in" data-in="tname" placeholder="Nome da ficha (ex.: Treino A · Peito)" value="'+esc(d.name)+'" aria-label="Nome da ficha">'
+      +'<label class="small muted" style="display:flex;flex-direction:column;gap:4px;margin-top:10px">Notas da ficha (opcional)<textarea data-in="tnote" rows="3" placeholder="Descansos, ritmo, objetivo da sessão.">'+esc(d.note||'')+'</textarea></label></div>';
     d.items.forEach(function(it,i){
       h+='<section class="card"><div class="ex-head"><h3>'+esc(it.name)+'</h3><button class="btn ghost sm" data-act="t-rm" data-i="'+i+'">Remover</button></div>'
-        +'<div class="field"><label class="small muted">Séries<input inputmode="numeric" data-in="tsets" data-i="'+i+'" value="'+esc(it.sets)+'"></label>'
-        +'<label class="small muted">Reps alvo<input data-in="treps" data-i="'+i+'" value="'+esc(it.reps)+'" placeholder="ex.: 8-12"></label></div>'
+        +(isCardio(it.ex)
+          ?'<div class="field"><label class="small muted">Minutos alvo<input inputmode="numeric" data-in="treps" data-i="'+i+'" value="'+esc(it.reps)+'" placeholder="ex.: 45"></label></div>'
+          :'<div class="field"><label class="small muted">Séries<input inputmode="numeric" data-in="tsets" data-i="'+i+'" value="'+esc(it.sets)+'"></label>'
+            +'<label class="small muted">Reps alvo<input data-in="treps" data-i="'+i+'" value="'+esc(it.reps)+'" placeholder="ex.: 8-12"></label></div>')
         +'<div class="set-tools"><button class="btn sm" data-act="t-up" data-i="'+i+'">↑ Subir</button><button class="btn sm" data-act="t-down" data-i="'+i+'">↓ Descer</button></div></section>';
     });
     if(!d.items.length)h+='<div class="empty">Adiciona os exercícios que fazem parte desta ficha.</div>';
@@ -336,7 +345,8 @@ function vFichas(){
   if(!state.templates.length)return h+'<div class="empty">Cria fichas como «Treino A» ou «Pernas» com exercícios, séries e reps alvo. Depois inicias o treino com um toque, já com as cargas da última vez.</div>';
   h+=state.templates.map(function(t){
     return '<section class="card"><h3>'+esc(t.name)+'</h3><p class="prev" style="margin:4px 0 10px">'
-      +t.items.map(function(it){return esc(it.name)+' '+esc(it.sets)+'×'+esc(it.reps)}).join(' · ')+'</p>'
+      +t.items.map(function(it){return isCardio(it.ex)?esc(it.name)+' '+esc(it.reps)+' min':esc(it.name)+' '+esc(it.sets)+'×'+esc(it.reps)}).join(' · ')+'</p>'
+      +(t.note?'<p class="small muted" style="margin:0 0 10px;white-space:pre-wrap">'+esc(t.note)+'</p>':'')
       +'<div class="set-tools"><button class="btn primary sm" data-act="start-t" data-id="'+esc(t.id)+'">Iniciar treino</button>'
       +'<button class="btn sm" data-act="tedit" data-id="'+esc(t.id)+'">Editar</button>'
       +'<button class="btn danger sm" data-act="tdel" data-id="'+esc(t.id)+'">'+(ui.confirm==='t'+t.id?'Confirmar':'Apagar')+'</button></div></section>';
@@ -425,7 +435,7 @@ function vHist(){
       +'<div class="small muted" style="text-align:right">'+w.items.length+' exercícios<br>'+fmt(wVolume(w),0)+' kg</div></button>';
     if(open){
       s+='<div class="detail">'+w.items.map(function(it){
-        return '<div><b>'+esc(it.name)+'</b><div class="muted">'+it.sets.map(setTxt).join(' · ')+'</div></div>';
+        return '<div><b>'+esc(it.name)+'</b><div class="muted">'+it.sets.map(function(s){return setTxtFor(it.ex,s)}).join(' · ')+'</div></div>';
       }).join('')+'</div><div class="set-tools"><button class="btn sm" data-act="repeat" data-id="'+esc(w.id)+'">Repetir treino</button><button class="btn sm" data-act="save-t" data-id="'+esc(w.id)+'">Guardar como ficha</button>'
       +'<button class="btn danger sm" data-act="del-w" data-id="'+esc(w.id)+'">'+(ui.confirm==='w'+w.id?'Toca para confirmar':'Apagar')+'</button></div>';
     }
@@ -495,7 +505,7 @@ function chart(pts,unit){
 }
 function vProg(){
   var used={};
-  state.workouts.forEach(function(w){w.items.forEach(function(it){used[it.ex]=it.name})});
+  state.workouts.forEach(function(w){w.items.forEach(function(it){if(!isCardio(it.ex))used[it.ex]=it.name})});
   var ids=Object.keys(used);
   if(!ids.length)return '<div class="empty">O progresso aparece depois de terminares o primeiro treino.</div>';
   ids.sort(function(a,b){return used[a].localeCompare(used[b],'pt')});
@@ -545,8 +555,9 @@ function startFrom(w){
   });
 }
 function startFromTemplate(t){
-  state.active={start:Date.now(),name:t.name,items:[]};
+  state.active={start:Date.now(),name:t.name,note:t.note||'',items:[]};
   t.items.forEach(function(it){
+    if(isCardio(it.ex)){var pc=lastSets(it.ex)[0];state.active.items.push({ex:it.ex,name:it.name,sets:[{kg:pc?String(pc.kg):String(it.reps||''),reps:pc?String(pc.reps):'',done:false}]});return}
     var prev=lastSets(it.ex),n=Math.max(1,Math.min(10,parseInt(it.sets,10)||3)),sets=[];
     for(var k=0;k<n;k++){
       var p=prev[k]||prev[prev.length-1];
@@ -559,6 +570,21 @@ var PPL=[
  ['Push',[['Supino reto com barra','Peito','4','6-8'],['Supino inclinado com halteres','Peito','3','8-10'],['Press militar','Ombros','3','8-10'],['Elevações laterais','Ombros','3','12-15'],['Extensão de tríceps na polia','Tríceps','3','10-12']]],
  ['Pull',[['Puxada ao peito','Costas','4','8-10'],['Remada com barra','Costas','4','8-10'],['Elevações','Costas','3','6-10'],['Face pull','Ombros','3','12-15'],['Rosca direta','Bíceps','3','10-12']]],
  ['Legs',[['Agachamento','Pernas','4','6-8'],['Prensa de pernas','Pernas','3','10-12'],['Levantamento terra romeno','Pernas','3','8-10'],['Hip thrust','Pernas','3','8-12'],['Elevação de gémeos','Pernas','4','12-15']]]
+];
+var NOTE_F='Descanso: 2 a 3 min nos exercícios principais e 60 a 90 s nos restantes. Termina cada série a 1 ou 2 repetições da falha. Quando fizeres o topo das repetições em todas as séries, sobe a carga.';
+var PLANS=[
+ {name:'Upper A',note:NOTE_F,items:[['Supino reto com barra','Peito','4','6-8'],['Remada com barra','Costas','4','8-10'],['Press militar','Ombros','3','8-10'],['Puxada ao peito','Costas','3','10-12'],['Elevações laterais','Ombros','3','12-15'],['Extensão de tríceps na polia','Tríceps','3','10-12'],['Rosca direta','Bíceps','3','10-12']]},
+ {name:'Lower A',note:NOTE_F,items:[['Agachamento','Pernas','4','6-8'],['Prensa de pernas','Pernas','3','10-12'],['Levantamento terra romeno','Pernas','3','8-10'],['Extensão de pernas','Pernas','3','12-15'],['Elevação de gémeos','Pernas','4','12-15'],['Prancha','Core','3','45 s']]},
+ {name:'Upper B',note:NOTE_F,items:[['Supino inclinado com halteres','Peito','4','8-10'],['Remada com halteres','Costas','4','8-10'],['Elevações','Costas','3','6-10'],['Crucifixo na polia','Peito','3','12-15'],['Elevações laterais','Ombros','3','15'],['Face pull','Ombros','3','12-15'],['Extensão de tríceps na polia','Tríceps','3','10-12'],['Rosca direta','Bíceps','3','10-12']]},
+ {name:'Lower B',note:NOTE_F,items:[['Levantamento terra romeno','Pernas','4','6-8'],['Hip thrust','Pernas','4','8-10'],['Passada com halteres','Pernas','3','10'],['Flexão de pernas deitado','Pernas','3','10-12'],['Elevação de gémeos','Pernas','4','12-15'],['Prancha','Core','3','45 s']]},
+ {name:'Full body A',note:NOTE_F,items:[['Agachamento','Pernas','3','6-8'],['Supino reto com barra','Peito','3','6-8'],['Remada com barra','Costas','3','8-10'],['Elevações laterais','Ombros','3','12-15'],['Rosca direta','Bíceps','2','12'],['Prancha','Core','3','45 s']]},
+ {name:'Full body B',note:NOTE_F,items:[['Levantamento terra romeno','Pernas','3','8-10'],['Press militar','Ombros','3','8-10'],['Puxada ao peito','Costas','3','8-10'],['Supino inclinado com halteres','Peito','3','10'],['Extensão de tríceps na polia','Tríceps','2','12'],['Elevação de gémeos','Pernas','3','15']]},
+ {name:'Full body C',note:NOTE_F,items:[['Prensa de pernas','Pernas','3','10-12'],['Hip thrust','Pernas','3','8-12'],['Crucifixo na polia','Peito','3','12'],['Remada com halteres','Costas','3','10'],['Face pull','Ombros','3','15'],['Prancha','Core','3','45 s']]},
+ {name:'Push B',note:NOTE_F,items:[['Press militar','Ombros','4','6-8'],['Supino inclinado com halteres','Peito','3','10-12'],['Crucifixo na polia','Peito','3','12-15'],['Elevações laterais','Ombros','4','15'],['Extensão de tríceps na polia','Tríceps','3','10-12']]},
+ {name:'Pull B',note:NOTE_F,items:[['Remada com halteres','Costas','4','8-10'],['Elevações','Costas','4','6-10'],['Remada com barra','Costas','3','10'],['Face pull','Ombros','3','15'],['Rosca direta','Bíceps','3','10-12'],['Rosca martelo','Bíceps','3','10-12']]},
+ {name:'Legs B',note:NOTE_F,items:[['Levantamento terra romeno','Pernas','4','6-8'],['Passada com halteres','Pernas','3','10'],['Extensão de pernas','Pernas','3','12-15'],['Flexão de pernas deitado','Pernas','3','10-12'],['Elevação de gémeos','Pernas','4','12-15'],['Prancha','Core','3','45 s']]},
+ {name:'Corrida · Intervalos',note:'Aquecimento: 10 min de trote muito leve. Parte principal: 6 × (2 min forte, esforço 8 em 10 / 2 min de trote leve). Arrefecimento: 10 min a caminhar ou a trotar devagar. Regista os minutos totais e os km. Se estiveres há muito tempo sem correr, começa com 4 repetições.',items:[['Corrida','Cardio','1','45']]},
+ {name:'BTT · Zona 2',note:'Aquecimento: 10 min fáceis. Ritmo constante em que consigas falar (zona 2) durante a maior parte do percurso, com 3 subidas de 5 a 8 min em esforço forte mas controlado (7 em 10), recuperando no plano ou na descida. Leva água e, acima de 90 min, hidratos (banana, gel ou barra). Regista os minutos e os km.',items:[['BTT','Cardio','1','90']]}
 ];
 function ensureSeed(){
   var changed=false;
@@ -584,6 +610,17 @@ function ensureSeed(){
       pull.items.forEach(function(it,i){if(norm(it.name)==='rosca direta')at=i});
       pull.items.splice(at,0,{ex:fp.id,name:fp.name,sets:'3',reps:'12-15'});
     }
+  }
+  if(!state.mig2){
+    state.mig2=true;changed=true;
+    PLANS.forEach(function(p){
+      if(state.templates.some(function(t){return norm(t.name)===norm(p.name)}))return;
+      state.templates.push({id:uid(),name:p.name,note:p.note,items:p.items.map(function(r){
+        var ex=state.exercises.find(function(e){return norm(e.name)===norm(r[0])});
+        if(!ex){ex={id:uid(),name:r[0],group:r[1]};state.exercises.push(ex)}
+        return {ex:ex.id,name:ex.name,sets:r[2],reps:r[3]};
+      })});
+    });
   }
   if(changed)save();
 }
@@ -638,7 +675,7 @@ function fillRes(){
   var l=state.exercises.filter(function(e){return !nq||norm(e.name).indexOf(nq)>-1}).sort(function(a,b){return a.name.localeCompare(b.name,'pt')});
   var h=l.map(function(e){
     var p=lastSets(e.id);
-    return '<button class="li btnlike" data-act="pick" data-id="'+esc(e.id)+'"><span>'+esc(e.name)+'<br><span class="small muted">'+esc(e.group)+(p.length?' · última: '+esc(setTxt(p[0])):'')+'</span></span><span>+</span></button>';
+    return '<button class="li btnlike" data-act="pick" data-id="'+esc(e.id)+'"><span>'+esc(e.name)+'<br><span class="small muted">'+esc(e.group)+(p.length?' · última: '+esc(setTxtFor(e.id,p[0])):'')+'</span></span><span>+</span></button>';
   }).join('');
   var exact=state.exercises.some(function(e){return norm(e.name)===nq});
   if(q.trim()&&!exact){
@@ -656,10 +693,10 @@ document.addEventListener('click',function(ev){
   var a=t.dataset.act,i=+t.dataset.i,j=+t.dataset.j,id=t.dataset.id;
   var A=state.active;
   if(a==='close-sheet'){closeSheet();return}
-  if(a==='pick'){var ex=exById(id);if(ex&&ui.draft){ui.draft.items.push({ex:ex.id,name:ex.name,sets:'3',reps:'10'})}else if(ex&&A){addItem(ex);save()}closeSheet();render();return}
+  if(a==='pick'){var ex=exById(id);if(ex&&ui.draft){ui.draft.items.push(tItem(ex))}else if(ex&&A){addItem(ex);save()}closeSheet();render();return}
   if(a==='create-pick'){
     var name=$('#q').value.trim();
-    if(name){var ne={id:uid(),name:name,group:$('#cg').value};state.exercises.push(ne);if(ui.draft)ui.draft.items.push({ex:ne.id,name:ne.name,sets:'3',reps:'10'});else if(A)addItem(ne);save()}
+    if(name){var ne={id:uid(),name:name,group:$('#cg').value};state.exercises.push(ne);if(ui.draft)ui.draft.items.push(tItem(ne));else if(A)addItem(ne);save()}
     closeSheet();render();return;
   }
   if(a==='export'){ui.info=null;exportData();return}
@@ -708,7 +745,7 @@ document.addEventListener('click',function(ev){
     var d=ui.draft;
     if(!d.name.trim()||!d.items.length){ui.msg='Dá um nome à ficha e adiciona pelo menos um exercício.';render();window.scrollTo(0,0);return}
     d.name=d.name.trim();
-    d.items.forEach(function(it){it.sets=String(Math.max(1,Math.min(10,parseInt(it.sets,10)||3)));it.reps=String(it.reps||'10').trim()||'10'});
+    d.items.forEach(function(it){var cd=isCardio(it.ex);it.sets=cd?'1':String(Math.max(1,Math.min(10,parseInt(it.sets,10)||3)));it.reps=String(it.reps||(cd?'40':'10')).trim()||(cd?'40':'10')});
     if(d.id){var ix=state.templates.findIndex(function(x){return x.id===d.id});if(ix>-1)state.templates[ix]=d;else state.templates.push(d)}
     else{d.id=uid();state.templates.push(d)}
     ui.draft=null;ui.msg=null;save();render();window.scrollTo(0,0);return;
@@ -800,6 +837,7 @@ document.addEventListener('input',function(ev){
   }
   if(ui.draft){
     if(k==='tname')ui.draft.name=t.value;
+    else if(k==='tnote')ui.draft.note=t.value;
     else if(k==='tsets')ui.draft.items[+t.dataset.i].sets=t.value;
     else if(k==='treps')ui.draft.items[+t.dataset.i].reps=t.value;
     return;
