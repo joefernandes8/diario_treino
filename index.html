@@ -168,7 +168,7 @@ svg.chart text.end{fill:var(--ink);font-weight:600;font-size:11px}
 (function(){
 'use strict';
 var LS='diario-treino-v1';
-var GROUPS=['Peito','Costas','Ombros','Pernas','Bíceps','Tríceps','Core','Cardio','Outro'];
+var GROUPS=['Peito','Costas','Ombros','Pernas','Bíceps','Tríceps','Core','Cardio','Mobilidade','Técnicas','Outro'];
 var SEED=[['Supino reto com barra','Peito'],['Supino inclinado com halteres','Peito'],['Agachamento','Pernas'],['Prensa de pernas','Pernas'],['Levantamento terra romeno','Pernas'],['Hip thrust','Pernas'],['Levantamento terra','Costas'],['Remada com barra','Costas'],['Puxada ao peito','Costas'],['Elevações','Costas'],['Press militar','Ombros'],['Elevações laterais','Ombros'],['Rosca direta','Bíceps'],['Extensão de tríceps na polia','Tríceps'],['Prancha','Core']];
 var TABS=[['treino','Treino'],['fichas','Planos'],['hist','Histórico'],['ex','Exercícios'],['prog','Progresso'],['check','Check-in'],['dieta','Dieta']];
 
@@ -188,7 +188,7 @@ var assetsApi={
     return idbOp('readwrite',function(st){return st.delete(id)}).then(function(){if(photoURL[id]){URL.revokeObjectURL(photoURL[id]);delete photoURL[id]}});
   }
 };
-var ui={dp:0,pl:null,info:null,ci:null,busy:0,vedit:null,draft:null,open:null,confirm:null,msg:null,pex:null,metric:'kg'};
+var ui={exq:'',dp:0,pl:null,info:null,ci:null,busy:0,vedit:null,draft:null,open:null,confirm:null,msg:null,pex:null,metric:'kg'};
 var ref=null,saveT=null,status='local';
 
 function $(s){return document.querySelector(s)}
@@ -461,12 +461,10 @@ function vHist(){
     return s+'</div>';
   }).join('')+'</div>';
 }
-function vEx(){
-  var h=ui.msg?'<div class="notice err" role="status">'+esc(ui.msg)+'</div>':'';
-  h+='<div class="card"><h3 style="margin-bottom:10px">Novo exercício</h3><div class="field"><input id="newName" placeholder="Nome do exercício" aria-label="Nome do exercício"><select id="newGroup" aria-label="Grupo muscular">'
-    +GROUPS.map(function(g){return '<option>'+g+'</option>'}).join('')+'</select><input id="newVideo" type="url" inputmode="url" style="flex:1 1 100%" placeholder="Link do YouTube da execução (opcional)" aria-label="Link do YouTube"><button class="btn primary" data-act="ex-add">Adicionar</button></div></div>';
+function exListHTML(){
+  var h='',q=norm(ui.exq||'');
   GROUPS.forEach(function(g){
-    var l=state.exercises.filter(function(e){return e.group===g}).sort(function(a,b){return a.name.localeCompare(b.name,'pt')});
+    var l=state.exercises.filter(function(e){return e.group===g&&(!q||norm(e.name).indexOf(q)>-1)}).sort(function(a,b){return a.name.localeCompare(b.name,'pt')});
     if(!l.length)return;
     h+='<h3 class="grp">'+g+'</h3><div class="list">'+l.map(function(e){
       var ed=ui.vedit===e.id;
@@ -479,6 +477,14 @@ function vEx(){
         +'</div>';
     }).join('')+'</div>';
   });
+  if(!h)h='<div class="empty">Nenhum exercício encontrado.</div>';
+  return h;
+}
+function vEx(){
+  var h=ui.msg?'<div class="notice err" role="status">'+esc(ui.msg)+'</div>':'';
+  h+='<div class="card"><h3 style="margin-bottom:10px">Novo exercício</h3><div class="field"><input id="newName" placeholder="Nome do exercício" aria-label="Nome do exercício"><select id="newGroup" aria-label="Grupo muscular">'
+    +GROUPS.map(function(g){return '<option>'+g+'</option>'}).join('')+'</select><input id="newVideo" type="url" inputmode="url" style="flex:1 1 100%" placeholder="Link do YouTube da execução (opcional)" aria-label="Link do YouTube"><button class="btn primary" data-act="ex-add">Adicionar</button></div></div>';
+  h+='<input id="exq" data-in="exq" value="'+esc(ui.exq)+'" placeholder="Pesquisar exercício" aria-label="Pesquisar exercício" style="height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 12px"><div id="exlist">'+exListHTML()+'</div>';
   return h;
 }
 function series(exId,metric){
@@ -771,6 +777,8 @@ var PLANS=[
  {name:'Corrida · Intervalos',note:'Aquecimento: 10 min de trote muito leve. Parte principal: 6 × (2 min forte, esforço 8 em 10 / 2 min de trote leve). Arrefecimento: 10 min a caminhar ou a trotar devagar. Regista os minutos totais e os km. Se estiveres há muito tempo sem correr, começa com 4 repetições.',items:[['Corrida','Cardio','1','45']]},
  {name:'BTT · Zona 2',note:'Aquecimento: 10 min fáceis. Ritmo constante em que consigas falar (zona 2) durante a maior parte do percurso, com 3 subidas de 5 a 8 min em esforço forte mas controlado (7 em 10), recuperando no plano ou na descida. Leva água e, acima de 90 min, hidratos (banana, gel ou barra). Regista os minutos e os km.',items:[['BTT','Cardio','1','90']]}
 ];
+var LIB=[["Remada uni com halter","Costas","70k56EIgFSo"],["Remada Meadows","Costas","-2wkTCyJBEY"],["Remada livre com halteres","Costas","oPlHbRhV4pQ"],["Remada Uni no comboio","Costas","SFjqdsn1lmQ"],["T-BAR / Remada T","Costas","nQPjF9iFrrE"],["Remada com halteres no banco inclinado","Costas","pUykkBFmMiQ"],["Remada no comboio pega pronada","Costas","fOAfSbQuezI"],["Remada na máquina","Costas","lKECAcWCz9w"],["Puxada supinada","Costas","wXKuGxAqa20"],["Remada livre","Costas","PtqTKhVemyM"],["Puxada uni no cabo","Costas","JGjUGVvsPB0"],["Pullover com corda","Costas","1OjDxRU2Ngc"],["Pullover unilateral","Costas","DFN_2wLaNRA"],["Puxada neutra para dorsal","Costas","honSS74zydo"],["One Arm Pulldown","Costas","O_4LgxOMCN4"],["Remada na máquina pega pronada","Costas","Ta67bwmBaow"],["Supino Reto","Peito","DjMEMHZQoKk"],["Supino Inclinado","Peito","wXfYEr1Cajo"],["Supino Reto com halteres","Peito","tkxbYMROeJs"],["Inclinado com halteres","Peito","G14orETBxKU"],["Aberturas inclinadas com halteres","Peito","PCQVLHf7xzM"],["Supino Reto na smith","Peito","DoSxKtrtzPo"],["Dips na máquina","Peito","Z3pRG6Mr7w8"],["Aberturas nos cabos","Peito","2z6mU1eSFo0"],["Pec dec","Peito","H1nd9G8ceO8"],["Chest Press","Peito","wuql-2qz5IU"],["Cable chest press","Peito","lPh74dd-7ro"],["Aberturas planas com halteres","Peito","wvsXQ7Mg2ik"],["Press de ombros na máquina","Ombros","2d8Hc6iX06Q"],["Press de ombros na smith","Ombros","SyoZordVHI0"],["Press de ombros com halteres","Ombros","E9jv-mWmMXI"],["Laterais com halteres sentado","Ombros","1if-Zoh54z0"],["Laterais na máquina","Ombros","rBmJsfdlSQc"],["Elevações laterais com halteres","Ombros","wH3cLSxOozY"],["Laterais com peito apoiado","Ombros","VLK4ReZ_jaY"],["Pec dec invertido","Ombros","coO6sxwMdZU"],["Pec dec invertido uni no cabo","Ombros","Tx0nYYMSWEU"],["Posterior de ombro com halteres","Ombros","rgwMTxa8F9E"],["Bícep curl sentado","Bíceps","P0u-XpXMT9s"],["Curl com barra na polia","Bíceps","VYBvYD5RqpQ"],["Martelo com corda na polia","Bíceps","TDfjvMe1v8M"],["Martelo uni no cabo","Bíceps","pFDTCgWtCXg"],["Scott uni c/ halter","Bíceps","iU_YmPdJcpA"],["Scott na máquina","Bíceps","KoOXNedMvc8"],["Spider curl com halteres","Bíceps","w5jNQKmKKFo"],["Bícep curl no banco a 60º","Bíceps","lalfPyQZ9cg"],["Trícep com corda","Tríceps","x-7q57Nz4C8"],["Trícep com barra curta","Tríceps","ynzSW9Lli9M"],["Tricep com corda francês","Tríceps","gb2GUgOrF4s"],["Trícep à testa","Tríceps","qzvdqc9KUOU"],["Trícep frances unilateral","Tríceps","PtJwc_swG2c"],["Tricep em X","Tríceps","2NHlTAR1WWk"],["Supino pega junta na smith","Tríceps","fuZvlWQA08I"],["JM Press","Tríceps","-8mutE3sv-Q"],["Rappunzel Press","Tríceps","TZarL9dol5I"],["Leg press","Pernas","J3XbAfkECLE"],["Leg press unilateral","Pernas","mIof6Oa38ZM"],["Bulgarian Split squat","Pernas","9pWIExAPmeg"],["Heel elevated smith squat","Pernas","lZM9D-Q4uvI"],["Hack Squat","Pernas","VKwTom1QU3k"],["Walking lunges","Pernas","7n23-dexJ4Y"],["Lunges na smith com pés nos steps","Pernas","-0KeFtsITtc"],["Adutora","Pernas","KLZVhoUA1tM"],["Extensora","Pernas","C_ne-_-DucQ"],["Stiff","Pernas","s3efRftkxP4"],["RDL uni","Pernas","fjtZbN6zMcI"],["Leg curl deitado","Pernas","AFbT3cEi-Ts"],["Leg curl sentado","Pernas","lLWQDmJa-Ms"],["Leg curl unilateral em pé","Pernas","3C5eXpJ97W4"],["Nordic curls","Pernas","XwBVtGvaDdw"],["Cadeira abdutora","Pernas","9dBNpKO99JE"],["Abdutora 45º","Pernas","-tn7q3l0Mcs"],["Passadas laterais","Pernas","6cpRQb7lC24"],["Kick back","Pernas","jshFwfaUg6k"],["Hip thrust","Pernas","06U7PYe4Bms"],["Hip thrust Unilateral","Pernas","mrdzYPo7obA"],["Deadlift","Pernas","kDqbhKL9H_A"],["Frog Jump","Pernas","GBacwXMK3B8"],["Glute Squat","Pernas","OOTmL-fxe3U"],["Kick Bak na diagonal","Pernas","7vmAZkbMvFQ"],["Glute Bridge","Pernas","kqRSn3K9wyA"],["Panturrilha em pé","Pernas","fPEULFZPODc"],["Solear sentado","Pernas","iHrejJmR_h8"],["Crunch no banco declinado","Core","-wfVSO_xbyk"],["Elevação dos MI","Core","KK88o-h8rDk"],["Crunch no bosu","Core","r3Gh3V6Vwyk"],["Crunch com corda","Core","0IfromT0kHE"],["Drop 20%","Técnicas","gwY3ZtH0pII"],["RP","Técnicas","6D0ntmiKRXM"],["FST-7","Técnicas","ZKoSF8F8VZ8"],["MR","Técnicas","w_YK8pcZXO8"],["Cluster","Técnicas","Hm1huWiNm_g"],["Warmup Set","Técnicas","3t90NxMKJtE"],["Feeder Set","Técnicas","gQljEuZuHSk"],["Alongamento Panturrilha","Mobilidade","vEmiQEbYQSM"],["Alongamento Solear","Mobilidade","N1r7sWBlDzo"],["Alongamento Dorsal","Mobilidade","RuQdvh9cTX0"],["Alongamento Peitoral","Mobilidade","3dtriEIR7J0"],["Alongamento Lombar","Mobilidade","fqXuld4GcBI"],["Alongamento Cifose no chão","Mobilidade","RKi4b7TEf6Y"],["Alongamento Adutores","Mobilidade","cE3JSTgCuKY"],["Alongamento Gato","Mobilidade","YFJqeghFZdw"],["Alongamento Isquiotibial no chão","Mobilidade","q6PxuC5bLC8"],["Alongamento Isquiotibial em pé","Mobilidade","Aa3c6406B7E"],["Alongamento Glúteo","Mobilidade","OPPAjRi08Jk"],["Supino inclinado na smith","Peito","dO5_1ImZX1Q"],["High Incline smith","Peito","575RJ5cV19w"],["Jm press banded","Tríceps","yYkFagGAKuQ"],["Pec dec unilateral","Peito","Mar4nG4h80k"],["Deficit Push ups","Peito","n_ighy6VUiU"],["Close grip chest press","Peito","mxma19Wev50"],["Incline chest press","Peito","N_sPyQUJogY"],["Remada comboio pega neutra","Costas","JJlGUeW0JoA"],["Remada uni na máquina","Costas","yI6tzp3UIyE"],["High incline press","Peito","eRb9VbwmCt4"],["Remada Livre c/ barra","Costas","J5VOEqhkd50"],["RDL","Pernas","_pejn0E4EFw"],["Laterais deitado no chão","Ombros","Sevrsev9Hjo"],["Laterais em y na polia","Ombros","TZQNTU3M2xU"],["Laterais a vir de trás (Bilateral)","Ombros","lxTyVHzzgew"],["Katana extension","Tríceps","M-8Ct1J81HM"],["Carter extension","Tríceps","x85jzgVk-sw"],["Trícep uni no cabo","Tríceps","N7EGajbDPXE"],["Laterais uni na polia média","Ombros","TWElu3PrWhI"],["Laterais em y uni","Ombros","HlWwpZGa9Lc"],["Laterais uni a vir de trás","Ombros","wyrBQt5vqj0"],["Press Around the body","Ombros","KFNCLT3P5fg"],["Laterais uni na polia baixa","Ombros","neplWyeGZbc"],["Bayesian Curl","Bíceps","eatXzU_lX04"],["Curl uni no cabo a vir de trás","Bíceps","H4mSaa48MuE"],["Trícep uni com elástico","Tríceps","kxSpxJ4b_0k"],["Pull ups","Costas","KEt3zd7xxrg"],["Chin ups","Costas","qpjKz24nIz4"],["Elevação dos MI pendurado","Core","hna3Ko2Qk84"],["Trícep francês na polia","Tríceps","NK_3E_E9uXg"],["Remada uni no cabo","Costas","X6-HEdGE-K4"],["Crunch em pé","Core","f6XCfDeuH1Y"],["Curl overhead no cabo","Bíceps","Vo6rWqw6s6U"],["Trícep uni a vir do pescoço","Tríceps","Z_3hVJq73zQ"],["High curl machine","Bíceps","oaCt-CEtAxQ"],["Scott uni na máquina","Bíceps","sxtYos1IEtA"],["Martelo com halteres","Bíceps","MtZLCm2AcAg"],["Pec dec invertido uni","Ombros","fObqiMaEzBs"],["Flexão do punho com halter","Bíceps","32RZknr8Eug"],["Extensão do punho com halter","Bíceps","k5W2fkgOkNc"],["Curl pega pronada","Bíceps","qEizFRC3V9Y"],["Curl com barra w","Bíceps","PggtkBLHT30"],["Elevação lateral com halter no banco inclinado","Ombros","9t4DDIHcCTw"],["Trícep francês com halter uni","Tríceps","0NKCFnVnorE"],["Step up","Pernas","ipiywbFmMtw"],["Sissy Squat na hack","Pernas","v7Y2QJLC9vc"],["Sissy Squat","Pernas","MouxYaqxe9c"],["Panturrilha no leg press","Pernas","ckPpl2RxxEA"],["Hip Press Unilateral","Pernas","J9t5rUGGGmc"],["Puxada pronada","Costas","JdtqpyTVUVk"],["Bom dia na smith","Pernas","Tij9pO_CPaE"],["Dips","Peito","aYOWgeeODBY"],["Puxada uni na máquina","Costas","VqXZy9lgA60"],["Militar Press","Ombros","dwvltEA8TAw"],["Crunch na máquina","Core",null],["Belt Squat","Pernas",null],["Pêndulo Squat","Pernas",null],["Curl scott com barra w","Bíceps","8J2Jxa5MiIg"],["Curl scott com halteres","Bíceps",null],["Farmer carries","Outro","_oifHXdF_T0"],["Suitcase carry","Outro","nSG_kPqK_5c"],["Prancha frontal","Core","NfE7QhrH7_o"],["Prancha Lateral","Core","28Fm1QC4SnU"],["Dead bug","Core",null],["Deadlift Sumo","Pernas","eGV9TvTMrZY"],["Ab wheel rollout","Core","IYDQM1EZ07U"],["Pallof Press","Core","W5UbzBs1aIo"],["Copenhagen plank","Core","Ewy9SvDCr1k"],["Face pull","Ombros",null],["Rotação externa com elástico (iso hold)","Ombros","b2tZsD3tRPs"],["Rotação externa com elástico no cabo","Ombros","2NJqxIq8Ot0"],["Wall Slides","Ombros","o3FwHTpTi9A"],["Scapula pull ups","Ombros","KGQBcipv8g4"],["Scapula push ups","Ombros","Ht0K94L5nQE"],["Scapula punches","Ombros","7d9gStjMcT8"],["Goblet Squat","Pernas","Mn1F3A0grU4"],["Agachamento Livre","Pernas","dOmPo6xKA8s"],["Front Squat","Pernas","_gtunLX7kzQ"],["Kettlebell Swing","Outro","0LUShMfIwWQ"],["Sled push","Outro","solmDCnwcjM"],["Sled pull","Outro","GrHmgN-PGNM"],["Wall balls","Outro","utHSOUIwEAI"],["Burpees","Cardio","j3EpRLG71c4"],["Battle ropes","Cardio",null],["Flexões","Peito","J6RmTKhmYkE"],["Shrugs","Costas","cKTFW0peqh4"],["Med ball chest throws","Outro","6CgnJYxT6G0"],["Med ball slams","Outro","KmH_s6WoSVo"],["90/90","Mobilidade","-9HetsSQzQA"],["World’s greatest stretch","Mobilidade","MOunC19IDDk"],["Hip flexor stretch dinâmico","Mobilidade",null],["Jefferson curl","Mobilidade",null],["Shoulder CARs","Mobilidade","cKTFW0peqh4"],["Band pull aparts","Mobilidade",null],["Overhead reach com elástico","Mobilidade",null],["Spanish squat","Pernas","MtTyqEwyH4w"],["Isometric split squat","Pernas","Opd14A8-pJ0"],["Pendlay Row","Costas","TNYWuNnJL4s"],["Isometric calf raise","Pernas",null],["Tibialis raises","Pernas","K2ce6v9ZWHw"],["Ankle dorsiflexion drill","Mobilidade",null],["Trap bar deadlift","Pernas",null],["Back extension","Costas","0BfMjnH0wc8"],["Y raises","Ombros","_2svYdS-9rw"],["Devil Press","Outro","ObMOWtFVfN0"],["Medicine ball Rotatio (contra a parede)","Core","4VMNoCz3LRc"],["Russian Twist","Core","CZd7L-R9NhQ"],["Oblíquos no cabo","Core",null],["Peterson step up","Pernas",null],["Hip Cars","Mobilidade","Ih5aYegYqE8"],["Hip Airplanes","Mobilidade",null],["Agachamento com kettlebel","Pernas","_yzMstflkNw"],["Landmine rotation","Core",null],["Nordico reverso","Pernas","Tzbnu7dxm2o"],["RDL unilateral","Pernas","fjtZbN6zMcI"],["Reverse Lunges","Pernas","Vu3qEStuZqk"],["Loaded ankle mobility","Mobilidade","GTwKFfKAVOk"],["Push Press","Ombros","e7c__m_1cFU"],["Thrusters com halteres","Outro","6hEdz7EPfac"],["Lunges estáticos","Pernas","MfK5L9nJtdE"],["Remada comboio com elástico","Costas","CfStKzmeANk"],["Flexões declinadas","Peito",null],["Flexões Inclinadas","Peito","BKEe4InXoSg"],["Pike Push ups","Ombros","MF07apbtd5E"],["Hand stand push ups","Ombros","AzsGX3zC8tc"],["Remada invertida","Costas","tfo9pUK0e_w"],["Laterais com elástico","Ombros","lKjRAa8ldNo"],["Hamstring walkouts","Pernas","DaJDm8lSsuY"],["Lateral lunges","Pernas","WNcBn-KZ1PA"],["Crunch no chão","Core","zzh0LxUbrMM"],["Crunch com joelhos a 90º","Core","zzh0LxUbrMM"],["Abdominais mola","Core","eHxk0TFtqvc"],["Sit ups","Core","w78u_uo-LPk"],["Reverse crunchs","Core","RHI5ZuBJe-M"],["Elevação dos MI deitado","Core","-4X1zZJNUaQ"],["Prancha","Core","NfE7QhrH7_o"],["Hollow body hold","Core","kFXYxaxvqy0"],["Box Squat","Pernas","iCI1WkRjAv8"],["Good Mornings","Pernas",null],["Trícep francês com halter","Tríceps","kYtZjq7KdKc"],["Curl com halteres em pé","Bíceps","ein5DRBc9Sk"],["Air bike","Cardio","vYbiUBEJM-M"],["Atlas stone over shoulder","Outro","88nyJd6luYQ"],["Bird Dog","Core","lUVLl1ZTXW8"],["Chapadas no chão","Outro","_d8f_n_-MDs"],["Crunch com pernas a 90º","Core","-mQS1Wbw-1c"],["Push Press uni","Ombros","XLol9H3ohP4"],["RDL c/ elástico","Pernas","e7c__m_1cFU"],["Remada c/ elástico","Costas","CcAiTwJqy7M"],["Remo","Cardio","7eU0JMVpd6I"],["Kelso Shrugz","Costas",null],["Ski erg","Cardio","fo8CGZZpECY"],["Tibial Posterior Raises","Pernas","W_KcCPQHLLw"],["Frontais com corda","Ombros","-zbklLhcTN4"]];
+var ALIAS={"Supino reto com barra":"Supino Reto","Supino inclinado com halteres":"Inclinado com halteres","Agachamento":"Agachamento Livre","Prensa de pernas":"Leg press","Levantamento terra romeno":"RDL","Levantamento terra":"Deadlift","Remada com barra":"Remada Livre c/ barra","Puxada ao peito":"Puxada pronada","Elevações":"Pull ups","Press militar":"Militar Press","Elevações laterais":"Elevações laterais com halteres","Rosca direta":"Curl com barra w","Extensão de tríceps na polia":"Trícep com corda","Extensão de pernas":"Extensora","Flexão de pernas deitado":"Leg curl deitado","Passada com halteres":"Walking lunges","Elevação de gémeos":"Panturrilha em pé","Crucifixo na polia":"Aberturas nos cabos","Remada com halteres":"Remada livre com halteres","Rosca martelo":"Martelo com halteres"};
 function ensureSeed(){
   var changed=false;
   if(!state.seededT){
@@ -814,6 +822,27 @@ function ensureSeed(){
       var n=norm(t.name);
       if(n==='push'||n==='pull'||n==='legs'){t.name=t.name.trim()+' A';n=norm(t.name)}
       if(!t.plan&&MAP[n])t.plan=MAP[n];
+    });
+  }
+  if(!state.mig4){
+    state.mig4=true;changed=true;
+    var byN={},libBy={},skip={};
+    state.exercises.forEach(function(e){byN[norm(e.name)]=e});
+    LIB.forEach(function(l){libBy[norm(l[0])]=l});
+    Object.keys(ALIAS).forEach(function(k){
+      var ex=byN[norm(k)],l=libBy[norm(ALIAS[k])];
+      if(!l)return;
+      skip[norm(l[0])]=1;
+      if(ex&&!ex.video&&l[2])ex.video='https://youtu.be/'+l[2];
+    });
+    LIB.forEach(function(l){
+      var n=norm(l[0]);
+      if(skip[n])return;
+      var ex=byN[n];
+      if(ex){if(!ex.video&&l[2])ex.video='https://youtu.be/'+l[2];return}
+      var ne={id:uid(),name:l[0],group:l[1]};
+      if(l[2])ne.video='https://youtu.be/'+l[2];
+      state.exercises.push(ne);byN[n]=ne;
     });
   }
   if(changed)save();
@@ -1029,6 +1058,7 @@ document.addEventListener('input',function(ev){
   var t=ev.target.closest('[data-in]');
   if(!t)return;
   var k=t.dataset.in;
+  if(k==='exq'){ui.exq=t.value;var el=$('#exlist');if(el)el.innerHTML=exListHTML();return}
   if(k.indexOf('d-')===0){
     if(!state.diet)state.diet={};
     state.diet[k.slice(2)]=t.value;save();
