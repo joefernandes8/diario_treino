@@ -772,9 +772,9 @@ var PLANS=[
  {name:'Full body A',note:NOTE_F,items:[['Agachamento','Pernas','3','6-8'],['Supino reto com barra','Peito','3','6-8'],['Remada com barra','Costas','3','8-10'],['Elevações laterais','Ombros','3','12-15'],['Rosca direta','Bíceps','2','12'],['Prancha','Core','3','45 s']]},
  {name:'Full body B',note:NOTE_F,items:[['Levantamento terra romeno','Pernas','3','8-10'],['Press militar','Ombros','3','8-10'],['Puxada ao peito','Costas','3','8-10'],['Supino inclinado com halteres','Peito','3','10'],['Extensão de tríceps na polia','Tríceps','2','12'],['Elevação de gémeos','Pernas','3','15']]},
  {name:'Full body C',note:NOTE_F,items:[['Prensa de pernas','Pernas','3','10-12'],['Hip thrust','Pernas','3','8-12'],['Crucifixo na polia','Peito','3','12'],['Remada com halteres','Costas','3','10'],['Face pull','Ombros','3','15'],['Prancha','Core','3','45 s']]},
- {name:'Push B',note:NOTE_F,items:[['Press militar','Ombros','4','6-8'],['Supino inclinado com halteres','Peito','3','10-12'],['Crucifixo na polia','Peito','3','12-15'],['Elevações laterais','Ombros','4','15'],['Extensão de tríceps na polia','Tríceps','3','10-12']]},
- {name:'Pull B',note:NOTE_F,items:[['Remada com halteres','Costas','4','8-10'],['Elevações','Costas','4','6-10'],['Remada com barra','Costas','3','10'],['Face pull','Ombros','3','15'],['Rosca direta','Bíceps','3','10-12'],['Rosca martelo','Bíceps','3','10-12']]},
- {name:'Legs B',note:NOTE_F,items:[['Levantamento terra romeno','Pernas','4','6-8'],['Passada com halteres','Pernas','3','10'],['Extensão de pernas','Pernas','3','12-15'],['Flexão de pernas deitado','Pernas','3','10-12'],['Elevação de gémeos','Pernas','4','12-15'],['Prancha','Core','3','45 s']]},
+ {name:'Push B',note:NOTE_F,items:[['Press de ombros com halteres','Ombros','4','8-10'],['Incline chest press','Peito','3','10-12'],['Aberturas nos cabos','Peito','3','12-15'],['Laterais com halteres sentado','Ombros','4','15'],['Trícep à testa','Tríceps','3','10-12']]},
+ {name:'Pull B',note:NOTE_F,items:[['Remada com halteres','Costas','4','8-10'],['Puxada neutra para dorsal','Costas','3','10-12'],['Remada na máquina','Costas','3','10-12'],['Pec dec invertido','Ombros','3','15'],['Bícep curl no banco a 60º','Bíceps','3','12'],['Rosca martelo','Bíceps','3','10-12']]},
+ {name:'Legs B',note:NOTE_F,items:[['Hack Squat','Pernas','4','8-10'],['Flexão de pernas deitado','Pernas','4','10-12'],['Passada com halteres','Pernas','3','10'],['Extensão de pernas','Pernas','3','12-15'],['Solear sentado','Pernas','4','12-15'],['Prancha','Core','3','45 s']]},
  {name:'Corrida · Intervalos',note:'Aquecimento: 10 min de trote muito leve. Parte principal: 6 × (2 min forte, esforço 8 em 10 / 2 min de trote leve). Arrefecimento: 10 min a caminhar ou a trotar devagar. Regista os minutos totais e os km. Se estiveres há muito tempo sem correr, começa com 4 repetições.',items:[['Corrida','Cardio','1','45']]},
  {name:'BTT · Zona 2',note:'Aquecimento: 10 min fáceis. Ritmo constante em que consigas falar (zona 2) durante a maior parte do percurso, com 3 subidas de 5 a 8 min em esforço forte mas controlado (7 em 10), recuperando no plano ou na descida. Leva água e, acima de 90 min, hidratos (banana, gel ou barra). Regista os minutos e os km.',items:[['BTT','Cardio','1','90']]}
 ];
@@ -847,6 +847,24 @@ function ensureSeed(){
     });
   }
   if(!state.mig4){state.mig4=true;changed=true;importLib();}
+  if(!state.mig5){
+    state.mig5=true;changed=true;
+    var OLDB={"push b": ["press militar", "supino inclinado com halteres", "crucifixo na polia", "elevações laterais", "extensão de tríceps na polia"], "pull b": ["remada com halteres", "elevações", "remada com barra", "face pull", "rosca direta", "rosca martelo"], "legs b": ["levantamento terra romeno", "passada com halteres", "extensão de pernas", "flexão de pernas deitado", "elevação de gémeos", "prancha"]};
+    PLANS.forEach(function(p){
+      var key=norm(p.name),old=OLDB[key];if(old)old=old.map(norm);
+      if(!old)return;
+      var t=state.templates.find(function(x){return norm(x.name)===key});
+      if(!t)return;
+      var cur=t.items.map(function(it){return norm(it.name)});
+      if(cur.length!==old.length||!cur.every(function(n,i){return n===old[i]}))return;
+      t.items=p.items.map(function(r){
+        var ex=state.exercises.find(function(e){return norm(e.name)===norm(r[0])});
+        if(!ex){ex={id:uid(),name:r[0],group:r[1]};state.exercises.push(ex)}
+        return {ex:ex.id,name:ex.name,sets:r[2],reps:r[3]};
+      });
+    });
+    importLib();
+  }
   if(changed)save();
 }
 function blobToData(b){return new Promise(function(res){var f=new FileReader();f.onload=function(){res(f.result)};f.readAsDataURL(b)})}
